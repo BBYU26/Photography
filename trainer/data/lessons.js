@@ -39,7 +39,7 @@ XT5.lessons = [
       { text: 'Q opens the quick menu: 16 settings you change often, on one screen.', show: 'control:q' },
       { text: 'The focus stick moves the focus point around the frame. Press it to jump back to the centre.', show: 'control:focus-stick' },
       { text: 'The front and rear command dials do different jobs depending on the other dials. You meet them properly in lesson 2.', show: ['control:front-dial', 'control:rear-dial'] },
-      { text: 'AF-ON, under your thumb, focuses without the shutter button: thumb focuses, finger shoots ("back-button focus", lesson 4).', show: 'control:afon' },
+      { text: 'AF-ON, under your thumb, starts focusing without the shutter button. Half-pressing the shutter button still focuses too, until you turn SHUTTER AF off: then thumb focuses and finger only shoots ("back-button focus", lesson 4).', show: ['control:afon', 'menu:shutter-af'] },
       { text: 'AEL, just below the rear command dial, locks the exposure (the brightness) while you hold it, but not the focus. Point at the area whose brightness matters, hold AEL, then reframe and shoot (lesson 3).', show: 'control:ael' },
       { text: 'Fn1 and Fn2 are shortcut buttons you can give any job later (lesson 9).', show: ['control:fn1', 'control:fn2'] },
       { text: '▶ shows your pictures; the bin button deletes the one on screen.', show: ['control:playback', 'control:delete'] },

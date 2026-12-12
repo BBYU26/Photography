@@ -391,7 +391,7 @@ XT5.menus.shooting = {
             { name: 'ALL', note: 'lets you cycle through the other modes with the rear command dial' }
           ],
           effect: 'The "follow it across the screen" focus is TRACKING. Set the focus mode selector on the front to C and AF MODE to WIDE/TRACKING. Put the focus frame on the subject, then half-press the shutter button or hold AF-ON: the frame moves with the subject around the picture for as long as you hold it. Let go and it stops. With the selector on S the same setting becomes WIDE, where the camera picks the subject once and does not follow it.',
-          start: 'TRACKING for things that move across the frame (a cyclist, a dog running, a speaker walking the stage); SINGLE POINT for things that stay put.'
+          start: 'With the focus mode selector on C: TRACKING for things that move across the frame (a cyclist, a dog running, a speaker walking the stage). SINGLE POINT for things that stay put.'
         },
         {
           id: 'af-c-custom-settings',

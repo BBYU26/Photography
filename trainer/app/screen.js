@@ -153,7 +153,10 @@
       x.fillStyle = 'rgba(0,0,0,0.78)'; x.fillRect(W / 2 - 230, H / 2 - 58, 460, 116);
       this._text('VIEW MODE', W / 2, H / 2 - 24, 22, '#bbb', 'center', 600);
       const name = this.app.viewMode();
-      this._text(name, W / 2, H / 2 + 18, name.length > 16 ? 27 : 36, '#fff', 'center', 700);
+      // Shrink long names to fit the box, whichever font loaded.
+      let size = 36; x.font = `700 ${size}px ${FONT}`;
+      while (size > 16 && x.measureText(name).width > 430) { size -= 2; x.font = `700 ${size}px ${FONT}`; }
+      this._text(name, W / 2, H / 2 + 18, size, '#fff', 'center', 700);
       x.globalAlpha = 1;
     }
   };
