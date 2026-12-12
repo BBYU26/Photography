@@ -1,0 +1,11 @@
+# Fujifilm's own material: kept on this laptop for reference, never committed.
+# Regenerate it with tools/fetch-manual.sh.
+reference/manual/
+reference/diagrams/
+
+# Your photos stay off GitHub.
+practice/*
+!practice/README.md
+
+.DS_Store
+node_modules/
