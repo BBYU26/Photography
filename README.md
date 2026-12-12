@@ -1,0 +1,32 @@
+# Photography
+
+Learning the Fujifilm X-T5 with the XF18-135mm lens. The plan and the lesson list are in [PLAN.md](PLAN.md).
+
+## What's here
+
+| Folder | What it holds |
+| --- | --- |
+| `trainer/` | The X-T5 trainer, a static web page: 3D camera, working menus, effects lab, presets, lessons, kit, photo stats. Self-contained, so this is the only folder to publish. |
+| `trainer/data/` | All the explainer content (controls, menus, lessons, presets, kit), kept apart from the code. The format is in `trainer/DATA-FORMAT.md`. |
+| `trainer/app/` | The code: exposure maths, 3D model, camera screen, effects lab, EXIF reader. |
+| `tools/` | `check-data.js` (data cross-checks) and `photo-stats.js` (photo statistics from the command line). |
+| `reference/` | The official manual as plain text, its parts diagrams, and verified notes on the lens, accessories and EXIF tags. Fujifilm's text: private, never publish. |
+| `practice/` | Photos from lesson assignments, one folder per lesson, for debriefs. Private. |
+
+## Opening the trainer
+
+**Online: [camera.bobbyyu.me](https://camera.bobbyyu.me).** GitHub Pages publishes the `trainer/` folder (and nothing else) every time `main` changes. The workflow in `.github/workflows/pages.yml` runs the checks first, so a failing check never goes live. The domain needs a DNS record at the registrar for bobbyyu.me: `camera`, type `CNAME`, value `bbyu26.github.io.`.
+
+**From disk:** double-click `trainer/index.html`. The 3D view and the fonts load from the internet (three.js r128 from cdnjs, Google Fonts); everything else works offline.
+
+## Checks
+
+```sh
+bash tools/check.sh                 # the full gate: syntax, data cross-checks, exposure maths, EXIF reader
+node tools/photo-stats.js practice  # summary of photos in a folder (add --files for one line per photo)
+bash tools/fetch-manual.sh          # re-download the official manual into reference/manual/ (local only)
+```
+
+## What stays off GitHub
+
+This repository is public. `.gitignore` keeps out `reference/manual/` and `reference/diagrams/`, because those are Fujifilm's own text and drawings; `tools/fetch-manual.sh` recreates them on any machine. It also keeps out everything in `practice/` apart from its README, because those are your photos. The sample in `reference/samples/` is the first 256 KB of a CC0 photo from Wikimedia Commons, used to test the EXIF reader.
