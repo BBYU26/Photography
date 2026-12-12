@@ -303,7 +303,7 @@ XT5.controls = [
   {
     id: "view-mode",
     name: "VIEW MODE button",
-    where: "Back of the camera, to the right of the viewfinder",
+    where: "Right-hand side of the viewfinder housing, near the top",
     lesson: 1,
     what: "Cycles through ways of using the viewfinder and screen. By default it runs the VIEW MODE SETTING, which cycles the display modes. You can set separate modes for shooting and for playback.",
     positions: [

@@ -17,7 +17,7 @@
     // The lens hides the release button and the focus mode lever from straight in front.
     'front-dial': 'front', 'af-lamp': 'front', fn2: 'front', 'lens-release': 'grip',
     'focus-mode': 'lens', 'sync-terminal': 'front', mount: 'front',
-    lcd: 'rear', evf: 'rear', 'eye-sensor': 'rear', eyecup: 'rear', 'view-mode': 'rear',
+    lcd: 'rear', evf: 'rear', 'eye-sensor': 'rear', eyecup: 'rear', 'view-mode': 'three',   // on the housing's side
     delete: 'rear', playback: 'rear', afon: 'rear', ael: 'rear', 'rear-dial': 'rear', q: 'rear',
     'indicator-lamp': 'rear', 'focus-stick': 'rear', selector: 'rear', 'menu-ok': 'rear',
     'disp-back': 'rear', ports: 'left', 'card-slots': 'right', battery: 'bottom',
@@ -173,6 +173,9 @@
       // Labels are only drawn on rear buttons, which read correctly after the reflection.
       const disc = new T.Mesh(new T.CircleGeometry(r * 0.92, 32), new T.MeshBasicMaterial({ map: tex, transparent: true }));
       disc.rotation.x = -Math.PI / 2; disc.position.y = h + 0.05; grp.add(disc);
+      // A side-facing button turns its label with it; spin it back upright.
+      if (axis === 'x+') disc.rotation.z = -Math.PI / 2;
+      if (axis === 'x-') disc.rotation.z = Math.PI / 2;
       disc.userData.id = id; this.parts.push(disc); (this.byId[id] = this.byId[id] || []).push(disc);
     }
     if (axis === 'z+') grp.rotation.x = Math.PI / 2;
@@ -382,15 +385,22 @@
     const scr = new T.Mesh(flipU(new T.PlaneGeometry(64, 42.7)), new T.MeshBasicMaterial({ map: this.screenTex, toneMapped: false }));
     scr.position.set(0, -26, -4.05); scr.rotation.y = Math.PI; hinge.add(scr);
     [frame, scr].forEach(m => { m.userData.id = 'lcd'; this.parts.push(m); (this.byId.lcd = this.byId.lcd || []).push(m); });
+    this.lcdScreen = scr; this.lcdOnMat = scr.material; this.lcdOffMat = new T.MeshBasicMaterial({ color: 0x050506 });
     // Viewfinder: eyepiece housing, rubber eye cup, glass, eye sensor.
     this._rbox(34, 23, 6, 3, M.dark, -6, 81, b - 2, 'evf', 1);
     this._rbox(30, 21, 9, 4, M.rubber, -6, 81, b - 9, 'eyecup', 2);
-    const eg = new T.Mesh(new T.PlaneGeometry(19, 13), M.glass.clone()); eg.position.set(-6, 81, b - 13.6); eg.rotation.y = Math.PI;
+    // The eyepiece glass shows the camera screen when VIEW MODE sends the picture to the viewfinder
+    // (setDisplay). Faces the rear like the LCD, so its texture is flipped back the same way.
+    const eg = new T.Mesh(flipU(new T.PlaneGeometry(19, 12.7)), M.glass.clone()); eg.position.set(-6, 81, b - 13.6); eg.rotation.y = Math.PI;
     this._add(eg, 'evf');
+    this.evfGlass = eg; this.evfGlassMat = eg.material; this.evfImageMat = new T.MeshBasicMaterial({ map: this.screenTex, toneMapped: false });
+    this.display = 'lcd';
     // Eye sensor: a small dark window with a bright rim, just below the eyepiece.
     this._rbox(10, 5, 0.8, 1.2, M.chrome, -19, 67.5, b - 0.3, 'eye-sensor', 0.2);
     this._rbox(8, 3.2, 1, 1, M.glass, -19, 67.5, b - 0.7, 'eye-sensor', 0.2);
-    this._button(2.6, 1.4, M.dark, 14, 84, b, 'z-', 'view-mode');
+    // VIEW MODE (rear diagram callout 33): on the right side of the viewfinder housing, up high.
+    // The housing's right face is at x 12 and runs from z -21.6 to -15.6.
+    this._button(2.4, 1.2, M.dark, 12, 86, b - 2, 'x+', 'view-mode', 'VIEW\nMODE');
     // Buttons and dials.
     this._button(3.6, 1.6, M.dark, -53, 66, b, 'z-', 'delete', 'DEL');
     this._button(3.6, 1.6, M.dark, -42, 66, b, 'z-', 'playback', '▶');
@@ -559,6 +569,14 @@
   Model.prototype.screenUpdated = function () { this.screenTex.needsUpdate = true; };
   // Show another canvas (the camera screen) on the 3D LCD.
   Model.prototype.useScreen = function (canvas) { this.screenTex.image = canvas; this.screenTex.needsUpdate = true; };
+  // Where the picture shows: 'lcd' (back screen) or 'evf' (viewfinder; the back screen goes dark).
+  Model.prototype.setDisplay = function (where) {
+    if (where === this.display) return;
+    this.display = where;
+    this.lcdScreen.material = where === 'evf' ? this.lcdOffMat : this.lcdOnMat;
+    this.evfGlass.material = where === 'evf' ? this.evfImageMat : this.evfGlassMat;
+    this._paint();
+  };
   Model.prototype.spinWheel = function (id, dir) {
     const w = id === 'front-dial' ? this.frontDial : this.rearDial;
     if (w) w.rotation.y += dir * 0.35;

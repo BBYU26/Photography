@@ -16,7 +16,7 @@
     this.c = canvas; canvas.width = W; canvas.height = H;
     this.x = canvas.getContext('2d');
     this.app = app;
-    this.ui = { mode: 'live', disp: 0, set: 'shooting', tab: 0, row: 0, col: 'items', open: false, opt: 0, q: 0, play: 0, flash: 0 };
+    this.ui = { mode: 'live', disp: 0, set: 'shooting', tab: 0, row: 0, col: 'items', open: false, opt: 0, q: 0, play: 0, flash: 0, vm: -1e9 };
   }
   Screen.Q_ITEMS = Q_ITEMS;
 
@@ -49,6 +49,8 @@
   Screen.prototype.press = function (btn, dir) {
     const u = this.ui, app = this.app;
     if (!app.state.power) return null;
+    // VIEW MODE works from any screen: it moves the picture between the viewfinder and the back screen.
+    if (btn === 'view-mode') { app.cycleViewMode(); u.vm = performance.now(); return null; }
     if (btn === 'shutter-button') {
       if (u.mode !== 'live') { u.mode = 'live'; u.open = false; return null; }
       app.takePhoto(); u.flash = performance.now(); return null;
@@ -143,6 +145,19 @@
   };
 
   Screen.prototype.draw = function () {
+    this._drawMain();
+    // After a VIEW MODE press the camera names the new mode for a moment.
+    const since = performance.now() - this.ui.vm;
+    if (since < 1500 && this.app.state.power) {
+      const x = this.x; x.globalAlpha = Math.min(1, (1500 - since) / 300);
+      x.fillStyle = 'rgba(0,0,0,0.78)'; x.fillRect(W / 2 - 230, H / 2 - 58, 460, 116);
+      this._text('VIEW MODE', W / 2, H / 2 - 24, 22, '#bbb', 'center', 600);
+      const name = this.app.viewMode();
+      this._text(name, W / 2, H / 2 + 18, name.length > 16 ? 27 : 36, '#fff', 'center', 700);
+      x.globalAlpha = 1;
+    }
+  };
+  Screen.prototype._drawMain = function () {
     const x = this.x, u = this.ui, app = this.app;
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
