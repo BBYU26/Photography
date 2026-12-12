@@ -12,7 +12,7 @@
   Object.entries(X.menus || {}).forEach(([mk, m]) => m.tabs.forEach(t => t.items.forEach(it => { ITEMS[it.id] = { item: it, tab: t, menu: m, key: mk }; })));
   const KIT = {}; (X.kit || []).forEach(k => { KIT[k.id] = k; });
   // Factory settings we are sure of; anything else shows blank until set.
-  const DEFAULTS = { 'image-quality': 'FINE', 'image-size': 'L 3:2', 'select-jpeg-heif': 'JPEG', 'film-simulation': 'PROVIA/STANDARD', 'white-balance': 'AUTO', 'dynamic-range': '100%', photometry: 'MULTI', 'shutter-type': 'MECHANICAL SHUTTER', 'grain-effect': 'OFF', 'color-chrome-effect': 'OFF', 'color-chrome-fx-blue': 'OFF', 'smooth-skin-effect': 'OFF', 'self-timer': 'OFF' };
+  const DEFAULTS = { 'view-mode-setting': 'EYE SENSOR', 'image-quality': 'FINE', 'image-size': 'L 3:2', 'select-jpeg-heif': 'JPEG', 'film-simulation': 'PROVIA/STANDARD', 'white-balance': 'AUTO', 'dynamic-range': '100%', photometry: 'MULTI', 'shutter-type': 'MECHANICAL SHUTTER', 'grain-effect': 'OFF', 'color-chrome-effect': 'OFF', 'color-chrome-fx-blue': 'OFF', 'smooth-skin-effect': 'OFF', 'self-timer': 'OFF' };
   const DRIVE = ['PANO', 'ADV.', 'BKT', 'CH', 'CL', 'S', 'HDR'];
   const ZOOMS = [18, 23, 35, 55, 80, 135];
 
@@ -20,7 +20,7 @@
   const fresh = () => ({
     power: true, stillMovie: 'STILL', shutterDial: 'A', shutterFine: 0, tTime: 2, isoDial: 'A', isoC: 640, autoIso: 'AUTO1',
     compDial: '0', compC: 0, drive: 'S', focusMode: 'S', apertureSwitch: 'ring', aperture: 5.6, focal: 35, ois: true,
-    shift: 0, tilt: 'flat', lensOn: true, filter: true, scene: 'sun', focus: 'subject', support: 'hand', colour: 'silver'
+    shift: 0, tilt: 'flat', lensOn: true, filter: true, scene: 'sun', focus: 'subject', support: 'hand', colour: 'silver', playViewMode: 'EYE SENSOR'
   });
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
@@ -29,7 +29,7 @@
   let marks = saved.marks || {};        // menu ids set by the applied preset
   const progress = saved.progress || {}; // lesson and checklist ticks
   let appliedPreset = saved.preset || null;
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ state: st, values, marks, progress, preset: appliedPreset })); } catch (e) { /* storage may be unavailable */ } };
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ state: st, values, marks, progress, preset: appliedPreset, lesson: saved.lesson })); } catch (e) { /* storage may be unavailable */ } };
 
   const app = {
     state: st, shots: [], labCanvas: $('#labc'),
@@ -45,6 +45,13 @@
       if (app.shots.length > 24) app.shots.shift();
     },
     recentre: () => { st.focus = 'subject'; changed(); },
+    // VIEW MODE: the button steps through the modes of VIEW MODE SETTING (stored as that menu value).
+    // Playback has its own, shorter list (EYE SENSOR, LCD ONLY, EVF ONLY), kept apart from shooting.
+    viewMode: () => screen.ui.mode === 'play' ? st.playViewMode : shootViewMode(),
+    cycleViewMode: () => {
+      if (screen.ui.mode === 'play') { const i = PLAY_VIEW_MODES.indexOf(st.playViewMode); st.playViewMode = PLAY_VIEW_MODES[(i + 1) % PLAY_VIEW_MODES.length]; changed(); return; }
+      const m = viewModes(), i = m.indexOf(shootViewMode()); app.setValue('view-mode-setting', m[(i + 1) % m.length]);
+    },
     focusPoint: () => { const p = lab.targetPoint(st.focus, st.focal); return { x: p.x * 0.8, y: p.y * 0.8 }; }
   };
 
@@ -74,8 +81,30 @@
       labOut = lab.render({ focal: st.focal, n: r.n, t: r.t, iso: r.iso, error: r.error, focus: st.focus, scene: st.scene, support: st.support === 'tripod' ? 'tripod' : st.ois ? 'stab' : 'hand', filter: st.filter && st.lensOn });
       syncModel(); renderLabSide(); screenDirty = true;
     }
-    if (screenDirty || performance.now() - screen.ui.flash < 300) { screenDirty = false; screen.draw(); model && model.screenUpdated(); }
+    const now = performance.now();
+    if (screenDirty || now - screen.ui.flash < 300 || now - screen.ui.vm < 1700) {
+      screenDirty = false; screen.draw();
+      const where = displayWhere();
+      if (model) { model.screenUpdated(); model.setDisplay(where); }
+      const vm = app.viewMode(), badge = !st.power || vm === 'EYE SENSOR' ? '' : `${vm}: ${where === 'evf' ? 'in the viewfinder, back screen off' : 'on the back screen'}`;
+      if (whereEl.textContent !== badge) whereEl.textContent = badge;
+    }
     requestAnimationFrame(tick);
+  }
+  const whereEl = $('#where');
+  function viewModes() {
+    const e = ITEMS['view-mode-setting'];
+    return e && e.item.options ? e.item.options.map(o => o.name) : ['EYE SENSOR', 'LCD ONLY', 'EVF ONLY'];
+  }
+  const PLAY_VIEW_MODES = ['EYE SENSOR', 'LCD ONLY', 'EVF ONLY'];
+  function shootViewMode() { return app.valueOf({ id: 'view-mode-setting' }) || 'EYE SENSOR'; }
+  // Which screen shows the picture. The trainer assumes your eye is away from the viewfinder, so
+  // EYE SENSOR uses the back screen. EYE SENSOR + LCD IMAGE DISP. shoots through the viewfinder and
+  // only reviews each new shot on the back screen; the trainer doesn't show that brief review.
+  function displayWhere() {
+    const vm = app.viewMode();
+    if (!st.power || vm === 'EYE SENSOR' || vm === 'LCD ONLY') return 'lcd';   // switched off: the back screen carries the "camera is off" note
+    return 'evf';
   }
 
   function syncModel() {
@@ -110,6 +139,11 @@
     'lens-aperture-ring': { opts: () => E.APERTURES.map(fmtN), cur: () => fmtN(st.aperture), set: v => { st.aperture = +v.slice(2); }, note: () => st.apertureSwitch === 'A' ? 'The aperture mode switch is on A, so turning the ring does nothing. Set the switch to the ring symbol first.' : st.aperture < E.maxAperture(st.focal) ? `At ${st.focal} mm the widest the lens opens is f/${E.maxAperture(st.focal)}, so it uses that.` : '' },
     'lens-zoom-ring': { opts: () => ZOOMS.map(z => z + ' mm'), cur: () => st.focal + ' mm', set: v => { st.focal = parseInt(v, 10); } },
     'lens-ois-switch': { opts: () => ['ON', 'OFF'], cur: () => st.ois ? 'ON' : 'OFF', set: v => { st.ois = v === 'ON'; } },
+    'view-mode': { opts: () => viewModes(), cur: () => shootViewMode(), set: v => { values['view-mode-setting'] = v; screen.ui.vm = performance.now(); },
+      note: () => (!st.power ? 'The camera is off, so neither screen is lit.'
+        : screen.ui.mode === 'play' ? `In playback the button has its own list (EYE SENSOR, LCD ONLY, EVF ONLY); playback is on ${st.playViewMode} now.`
+          : displayWhere() === 'evf' ? 'The picture is in the viewfinder now: the back screen on the 3D camera has gone dark.' : 'The picture is on the back screen. In EYE SENSOR mode it would switch to the viewfinder when you lift the camera to your eye.')
+        + ' These are the shooting modes. The trainer\'s button steps through all of them; on the camera you choose which ones it steps through with Q on VIEW MODE SETTING.' },
     lcd: { opts: () => ['Flat', 'Tilt up', 'Tilt down'], cur: () => ({ flat: 'Flat', up: 'Tilt up', down: 'Tilt down' })[st.tilt], set: v => { st.tilt = { Flat: 'flat', 'Tilt up': 'up', 'Tilt down': 'down' }[v]; } },
     mount: { opts: () => ['Lens on', 'Lens off'], cur: () => st.lensOn ? 'Lens on' : 'Lens off', set: v => { st.lensOn = v === 'Lens on'; } },
     'uv-filter': { opts: () => ['On the lens', 'Off'], cur: () => st.filter ? 'On the lens' : 'Off', set: v => { st.filter = v !== 'Off'; } },
@@ -195,7 +229,10 @@
   }
   function meta(lesson, link) {
     const bits = [];
-    if (lesson != null) bits.push(`Practised in lesson ${esc(lesson)}`);
+    if (lesson != null) {
+      const l = (X.lessons || []).find(q => q.n === +lesson);
+      bits.push(`<a href="#lessons/${esc(lesson)}">Practised in lesson ${esc(lesson)}${l ? ': ' + esc(l.title) : ''}</a>`);
+    }
     if (link) bits.push(`<a href="${esc(link)}" target="_blank" rel="noopener">${link.includes('fujifilm-dsc') ? 'Official manual page' : 'Official page'} ↗</a>`);
     return bits.length ? `<p class="meta">${bits.join(' · ')}</p>` : '';
   }
@@ -381,17 +418,46 @@
     const L = X.lessons || [], host = $('#lessons-host');
     const l = L.find(q => q.n === lessonOpen) || L[0]; if (!l) { host.innerHTML = '<p>No lessons loaded.</p>'; return; }
     const done = n => progress['l:' + n];
-    host.innerHTML = `<div class="lessons"><nav aria-label="Lessons">${L.map(q => `<button data-l="${q.n}" aria-current="${q.n === l.n}"><span class="n">${q.n}</span>${esc(q.title)}${done(q.n) ? ' ✓' : ''}</button>`).join('')}</nav>
+    const steps = l.steps || [], stepsDone = stepCount(l);
+    const stepHtml = s => {
+      const key = stepKey(l.n, s), shows = showsOf(s);
+      // One "Show me" per thing the step talks about; each is marked once you have looked at it.
+      const btns = shows.map((sh, i) => `<button class="chip small${progress[key + ':' + i] ? ' seen' : ''}" data-show="${esc(sh)}" data-step="${key}" data-i="${i}">${shows.length > 1 ? 'Show ' + esc(showName(sh)) : 'Show me'}</button>`).join('');
+      return `<li${progress[key] ? ' class="done"' : ''}><input type="checkbox" data-stepdone="${key}" ${progress[key] ? 'checked' : ''} aria-label="Done"><p>${esc(s.text)}</p>${btns ? `<span class="shows">${btns}</span>` : ''}</li>`;
+    };
+    host.innerHTML = `<div class="lessons"><nav aria-label="Lessons">${L.map(q => { const k = stepCount(q), n = (q.steps || []).length; return `<button data-l="${q.n}" aria-current="${q.n === l.n}"><span class="n">${q.n}</span>${esc(q.title)}${done(q.n) ? ' ✓' : k ? ` <small>${k}/${n}</small>` : ''}</button>`; }).join('')}</nav>
       <div><h2>${esc(l.n + '. ' + l.title)}</h2><p class="lead">${esc(l.goal)}</p>
       ${l.pixel ? `<p class="advice"><b>On your Pixel:</b> ${esc(l.pixel)}</p>` : ''}
-      ${l.steps && l.steps.length ? `<h3>Learn it</h3><ol class="steps">${l.steps.map(s => `<li><p>${esc(s.text)}</p>${s.show ? `<button class="chip small" data-show="${esc(s.show)}">Show me</button>` : ''}</li>`).join('')}</ol>` : `<p class="note">${esc(l.later || 'Written after the debrief of the lesson before it, so it builds on what you found.')}</p>`}
+      ${steps.length ? `<h3>Learn it <span class="note">${stepsDone} of ${steps.length} done${stepsDone ? ' · <button class="linkish" id="lclear">clear ticks</button>' : ''}</span></h3><ol class="steps">${steps.map(stepHtml).join('')}</ol>` : `<p class="note">${esc(l.later || 'Written after the debrief of the lesson before it, so it builds on what you found.')}</p>`}
       ${l.assignment ? `<h3 style="margin-top:22px">Go and shoot</h3><ol>${l.assignment.map(a => `<li>${esc(a)}</li>`).join('')}</ol>` : ''}
       ${l.check ? `<h3>Bring back</h3><ul>${l.check.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
       ${l.steps && l.steps.length ? `<p><label><input type="checkbox" id="ldone" ${done(l.n) ? 'checked' : ''}> I've done this lesson</label></p>` : ''}</div></div>`;
-    host.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => { lessonOpen = +b.dataset.l; saved.lesson = lessonOpen; renderLessons(); }));
-    host.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => showFromLink(b.dataset.show)));
+    host.querySelectorAll('[data-l]').forEach(b => b.addEventListener('click', () => openLesson(+b.dataset.l)));
+    host.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => {
+      // Looking at every part a step names ticks the step.
+      const key = b.dataset.step, s = steps.find(q => stepKey(l.n, q) === key);
+      progress[key + ':' + b.dataset.i] = true;
+      if (s && showsOf(s).every((_, i) => progress[key + ':' + i])) progress[key] = true;
+      save(); showFromLink(b.dataset.show);
+    }));
+    host.querySelectorAll('[data-stepdone]').forEach(c => c.addEventListener('change', () => {
+      // The step tick and its "seen" marks move together, so unticking really resets the step.
+      const key = c.dataset.stepdone, s = steps.find(q => stepKey(l.n, q) === key);
+      progress[key] = c.checked;
+      if (s) showsOf(s).forEach((_, i) => { if (c.checked) progress[key + ':' + i] = true; else delete progress[key + ':' + i]; });
+      save(); renderLessons();
+      const again = host.querySelector(`[data-stepdone="${key}"]`); if (again) again.focus();   // keep keyboard focus after the re-render
+    }));
+    const lc = $('#lclear'); if (lc) lc.addEventListener('click', () => { const pre = `l:${l.n}:`; Object.keys(progress).filter(k => k.startsWith(pre)).forEach(k => delete progress[k]); save(); renderLessons(); });
     const d = $('#ldone'); if (d) d.addEventListener('change', () => { progress['l:' + l.n] = d.checked; save(); renderLessons(); });
   }
+  // The address carries the lesson (#lessons/4), so links work in a new tab and with Back.
+  function openLesson(n) { if (location.hash !== '#lessons/' + n) location.hash = 'lessons/' + n; else renderLessons(); window.scrollTo(0, 0); }
+  // A step's ticks are keyed by its text, so rewording a step clears its tick but adding steps doesn't move others.
+  function stepKey(n, s) { let h = 5381; for (let i = 0; i < s.text.length; i++) h = ((h << 5) + h + s.text.charCodeAt(i)) | 0; return `l:${n}:${(h >>> 0).toString(36)}`; }
+  function showsOf(s) { return s.show ? [].concat(s.show) : []; }
+  function stepCount(l) { return (l.steps || []).filter(s => progress[stepKey(l.n, s)]).length; }
+  function showName(sh) { const [kind, id] = sh.split(':'); const c = kind === 'control' && CONTROLS[id]; return c ? c.name.replace(/ button$/, '') : id; }
   // "control:id", "menu:id", "lab:…", "view:front", "kit:id"
   function showFromLink(s) {
     const [kind, id] = s.split(':');
@@ -424,7 +490,9 @@
   const VIEWS = ['camera', 'lab', 'presets', 'lessons', 'kit', 'photos'];
   const rendered = {};
   function route() {
-    const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'camera';
+    const [h, arg] = location.hash.slice(1).split('/');
+    const v = VIEWS.includes(h) ? h : 'camera';
+    if (v === 'lessons' && arg != null && (X.lessons || []).some(q => q.n === +arg)) { lessonOpen = +arg; saved.lesson = lessonOpen; save(); }
     VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
     document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
     if (v === 'camera' && model) setTimeout(() => model.resize(), 0);

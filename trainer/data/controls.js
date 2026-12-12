@@ -303,7 +303,7 @@ XT5.controls = [
   {
     id: "view-mode",
     name: "VIEW MODE button",
-    where: "Back of the camera, to the right of the viewfinder",
+    where: "Right-hand side of the viewfinder housing, near the top",
     lesson: 1,
     what: "Cycles through ways of using the viewfinder and screen. By default it runs the VIEW MODE SETTING, which cycles the display modes. You can set separate modes for shooting and for playback.",
     positions: [
@@ -463,7 +463,7 @@ XT5.controls = [
     name: "Connector cover and ports",
     where: "Left side of the camera, behind two covers: microphone and remote release under the upper one, USB-C and HDMI under the lower one",
     lesson: 1,
-    what: "Behind the cover you find the sockets for cables.",
+    what: "Behind the two covers you find the sockets for cables. The speaker is the small grille on the same side, not under a cover.",
     positions: [
       ["Microphone jack (3.5 mm)", "Plug in an external microphone."],
       ["Remote release connector (2.5 mm)", "Plug in a remote shutter release for long exposures without touching the camera."],

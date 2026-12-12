@@ -34,14 +34,19 @@ qIds.forEach(id => { if (!items[id]) err(`Q menu item ${id} not in the menus`); 
 
 badFaces.forEach(v => err(`PART_FACE names view ${v}, which VIEWS doesn't have`));
 const labKeys = ['scene', 'focal', 'focus', 'support', 'shutterDial', 'aperture', 'isoDial', 'compDial', 'filter', 'ois'];
-X.lessons.forEach(l => (l.steps || []).forEach(s => {
-  if (!s.show) return;
-  const [kind, id] = s.show.split(':');
-  if (kind === 'control' && !controls.has(id) && !kit.has(id)) err(`lesson ${l.n}: unknown control ${id}`);
-  if (kind === 'menu' && !items[id]) err(`lesson ${l.n}: unknown menu item ${id}`);
-  if (kind === 'view' && !views.includes(id)) err(`lesson ${l.n}: unknown view ${id}`);
-  if (kind === 'lab' && id !== 'all' && !labKeys.includes(id.split('=')[0])) err(`lesson ${l.n}: unknown lab setting ${id}`);
-}));
+X.lessons.forEach(l => {
+  // Step ticks are keyed by the step's text, so two identical steps in one lesson would share a tick.
+  const texts = (l.steps || []).map(s => s.text);
+  texts.forEach((t, i) => { if (!t) err(`lesson ${l.n}: step ${i} has no text`); else if (texts.indexOf(t) !== i) err(`lesson ${l.n}: step ${i} repeats an earlier step's text`); });
+  (l.steps || []).forEach(s => [].concat(s.show || []).forEach(show => {
+    const [kind, id] = String(show).split(':');
+    if (!['control', 'menu', 'view', 'lab', 'kit'].includes(kind) || !id) return err(`lesson ${l.n}: bad show link ${show}`);
+    if ((kind === 'control' || kind === 'kit') && !controls.has(id) && !kit.has(id)) err(`lesson ${l.n}: unknown control ${id}`);
+    if (kind === 'menu' && !items[id]) err(`lesson ${l.n}: unknown menu item ${id}`);
+    if (kind === 'view' && !views.includes(id)) err(`lesson ${l.n}: unknown view ${id}`);
+    if (kind === 'lab' && id !== 'all' && !labKeys.includes(id.split('=')[0])) err(`lesson ${l.n}: unknown lab setting ${id}`);
+  }));
+});
 
 const dialValues = { 'shutter-dial': E.SHUTTER_DIAL, 'iso-dial': E.ISO_DIAL, 'exp-comp-dial': E.COMP_DIAL, 'drive-dial': ['PANO', 'ADV.', 'BKT', 'CH', 'CL', 'S', 'HDR'], 'focus-mode': ['S', 'C', 'M'], 'lens-ois-switch': ['ON', 'OFF'], 'lens-aperture-switch': ['A', 'Ring'] };
 const banks = X.presets.map(p => p.bank);

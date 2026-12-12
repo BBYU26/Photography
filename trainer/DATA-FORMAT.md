@@ -83,7 +83,9 @@ Menus: `shooting` (still-photo shooting tabs), `setup` (the set-up tabs), `netwo
   n: 2, title: 'The exposure dials',
   goal: 'One sentence.',
   pixel: 'What the Pixel did for you here.',
-  steps: [ { text: '…', show: 'control:shutter-dial' | 'menu:image-size' | 'lab:aperture' } ],
+  // show: one link, or a list when a step names several controls (one "Show" button each).
+  // Ticks are keyed by the step's text: rewording a step clears its tick.
+  steps: [ { text: '…', show: 'control:shutter-dial' | 'menu:image-size' | 'lab:aperture' | ['control:fn1', 'control:fn2'] } ],
   assignment: ['Shooting task 1', 'Shooting task 2'],
   check: ['Question to answer after shooting']
 }
