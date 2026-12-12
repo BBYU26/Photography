@@ -2,6 +2,8 @@
 
 Learning the Fujifilm X-T5 with the XF18-135mm lens. The plan and the lesson list are in [PLAN.md](PLAN.md).
 
+Official guides: the [X-T5 owner's manual](https://fujifilm-dsc.com/en/manual/x-t5/index.html) and Fujifilm's [quick start guide](https://www.fujifilm-x.com/en-gb/learning-centre/quick-start-guide-fujifilm-x-t5/). The trainer links to both from its top bar.
+
 ## What's here
 
 | Folder | What it holds |
