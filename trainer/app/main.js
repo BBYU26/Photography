@@ -251,6 +251,8 @@
       window.CameraScreen.drawIcon(g, c.dataset.icon, s / 2, s / 2, s * 0.62, '#fff', '#1b1b1d');
     });
   }
+  // How to open the menu an icon is in: MENU/OK, or ▶ first for the icon only the playback menu has.
+  const menuKey = ic => !X.menuIcons || X.menuIcons.columns.shooting.includes(ic.id) ? 'MENU/OK' : '▶, then MENU/OK';
   const iconCanvas = (ic, size) => ic.id ? `<canvas class="micon${size < 60 ? ' sm' : ''}" width="${size}" height="${size}" data-icon="${esc(ic.id)}" aria-hidden="true"></canvas>` : '';
   // The card for the highlighted icon: what its tab holds, and each item in it with what the item does.
   function showMenuIcon() {
@@ -258,7 +260,7 @@
     const ic = g.icon, one = g.tabs.length === 1, t0 = g.tabs[0];
     model && model.highlight('lcd');
     let h = `<h2 class="mihead">${iconCanvas(ic, 88)}<span>${esc(one ? t0.name : ic.name || ic.label)}</span></h2>`;
-    h += `<p class="path">MENU › the icon that shows ${esc(ic.look)}</p>`;
+    h += `<p class="path">${esc(menuKey(ic))} › the icon that shows ${esc(ic.look)}</p>`;
     if (!one && ic.what) h += `<p>${esc(ic.what)}</p>`;
     // Each tab's settings fold away, so the wrench's six tabs stay short: the tab the cursor is in starts open.
     const first = screen.firstTab(screen.groupIndex());
@@ -279,8 +281,8 @@
     const it = e.item, cur = app.valueOf(it), ic = ICON_OF[e.tab.id];
     if (!fromScreen) { screen.goTo(id); screenDirty = true; }
     model && model.highlight('lcd');
-    // Where it is on the camera: MENU, then the icon (a tap opens the icon's card), then the tab.
-    const where = ic ? `MENU › <button class="linkish" data-icon-card="${esc(id)}">${iconCanvas(ic, 44)}${esc(ic.label)}</button> › ${esc(e.tab.name)}` : `${esc(e.menu.name)} › ${esc(e.tab.name)}`;
+    // Where it is on the camera: MENU/OK, then the icon (a tap opens the icon's card), then the tab.
+    const where = ic ? `${esc(menuKey(ic))} › <button class="linkish" data-icon-card="${esc(id)}">${iconCanvas(ic, 44)}${esc(ic.label)}</button> › ${esc(e.tab.name)}` : `${esc(e.menu.name)} › ${esc(e.tab.name)}`;
     let h = `<h2>${esc(it.name)}</h2><p class="path">${where}</p>`;
     if (it.what) h += `<p>${esc(it.what)}</p>`;
     if (it.options && it.options.length) {

@@ -51,7 +51,7 @@ XT5.menus.shooting = {
       id: 'image-quality',
       name: 'IMAGE QUALITY SETTING',   // exact
       short: 'Image quality',           // short label for narrow screens
-      what: 'One sentence: what kind of settings this tab holds.',
+      what: 'One or two sentences: what kind of settings this tab holds.',
       manual: 'menu_shooting/image_quality_setting/',
       items: [
         {
@@ -80,8 +80,9 @@ Menus: `shooting` (still-photo shooting tabs), `setup` (the set-up tabs), `netwo
 ## `data/menu-icons.js`: `XT5.menuIcons`
 
 The camera's MENU screen has a column of icons down its left side, not tab names. This file lists that
-column, top to bottom, and the tabs under each icon. The camera screen draws the icons with each one's
-`label` under it, and a card explains each icon. Every tab in `XT5.menus` must sit under exactly one icon.
+column, top to bottom, and the tabs under each icon. The trainer's copy of the camera screen draws each
+icon with its `label` under it (the camera shows the icons only), and a card explains each icon. Every
+tab in `XT5.menus` must sit under exactly one icon.
 
 ```js
 {
@@ -101,8 +102,9 @@ column, top to bottom, and the tabs under each icon. The camera screen draws the
 - `id` must have a drawing in `drawIcon` in `app/screen.js`; `tools/check-data.js` checks this. The
   drawings are simple shapes in the spirit of the camera's icons, never copies of Fujifilm's pictures.
 - `label` is plain English, short enough to fit under the icon. `look` describes the icon in words, for
-  the card ("MENU › the icon that shows a wrench").
-- A column holds at most 7 icons, which is what fits the screen's height.
+  the card ("MENU/OK › the icon that shows a wrench").
+- A column holds at most 7 icons, which is what fits the trainer's screen. The camera adds an eighth, MY,
+  once MY MENU has items; the trainer doesn't draw it.
 
 ## `data/lessons.js`: `XT5.lessons`
 

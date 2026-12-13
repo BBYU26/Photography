@@ -29,8 +29,8 @@
       case 'shooting': // a camera: body, viewfinder hump and lens
         rect(-0.46, -0.2, 0.92, 0.58); rect(-0.2, -0.36, 0.4, 0.18); disc(0, 0.09, 0.21, bg); disc(0, 0.09, 0.11); break;
       case 'flash': poly([[0.1, -0.5], [-0.3, 0.06], [-0.03, 0.06], [-0.13, 0.5], [0.3, -0.08], [0.04, -0.08]]); break;
-      case 'movie': // a film camera: two reels on a body, lens to the right
-        disc(-0.26, -0.21, 0.17); disc(0.07, -0.21, 0.17); rect(-0.44, -0.02, 0.64, 0.38); poly([[0.2, 0.08], [0.46, -0.04], [0.46, 0.4], [0.2, 0.28]]); break;
+      case 'movie': // a film camera: two reels on a body, lens to the left
+        disc(-0.07, -0.21, 0.17); disc(0.26, -0.21, 0.17); rect(-0.2, -0.02, 0.64, 0.38); poly([[-0.2, 0.08], [-0.46, -0.04], [-0.46, 0.4], [-0.2, 0.28]]); break;
       case 'setup': { // a wrench: handle, head and the open jaw
         const a = at(-0.36, 0.36), b = at(0.1, -0.1);
         x.lineWidth = 0.17 * s; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();

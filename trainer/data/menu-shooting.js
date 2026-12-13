@@ -848,7 +848,7 @@ XT5.menus.shooting = {
       id: 'flash-tab',
       name: 'FLASH SETTING',
       short: 'Flash',
-      what: 'Settings for a flash unit fitted on the hot shoe: how and when it fires, red-eye reduction, and controlling other flashes wirelessly. You can leave them alone until you use a flash.',
+      what: 'Settings for a flash unit fitted on the hot shoe: how and when it fires, red-eye reduction, and controlling other flashes wirelessly. They only matter once a flash is attached.',
       manual: 'menu_shooting/flash_setting/',
       items: [
         {
@@ -926,7 +926,7 @@ XT5.menus.shooting = {
       id: 'movie-tab',
       name: 'MOVIE SETTING',
       short: 'Movie',
-      what: 'A few movie settings you can reach without leaving photo mode: frame size and rate, slow motion, where movies are saved, stabilisation and sound. The full movie menus appear when the STILL/MOVIE dial is on MOVIE.',
+      what: 'Settings for movies you start from photo mode with a button set to MOVIE RECORDING RELEASE: frame size and rate, slow motion, where movies are saved, stabilisation and sound. Changing one here changes the same item in the movie menus, which appear with the STILL/MOVIE dial on MOVIE.',
       manual: 'menu_shooting/movie_setting_still_photography/',
       items: [
         {

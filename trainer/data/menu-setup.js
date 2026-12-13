@@ -899,7 +899,7 @@ XT5.menus.setup = {
       id: 'power-management',
       name: 'POWER MANAGEMENT',
       short: 'Power',
-      what: 'How soon the camera switches itself off when idle, whether it favours speed or battery life, and how hot it may get.',
+      what: 'How soon the camera switches itself off when idle, whether it favours speed or battery life, and how hot it may get before it switches itself off.',
       manual: 'menu_setup/power_management/',
       items: [
         {

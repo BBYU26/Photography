@@ -25,5 +25,5 @@ XT5.menuIcons = {
     { id: 'playback', label: 'Playback', look: 'a ▶ in a box', tabs: ['play-back-menu'] }
   ],
   // Shown on every icon's card: the MY tab isn't drawn in the trainer, because it only exists once you fill it.
-  my: 'A MY icon appears at the bottom of the column once you have added items to MY MENU (USER SETTING › MY MENU SETTING). Until then the camera shows no MY tab.'
+  my: 'A MY icon appears at the bottom of the column once you have added items to MY MENU, with the first MY MENU SETTING in USER SETTING (the one for photos). Until then the camera shows no MY tab.'
 };
