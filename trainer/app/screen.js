@@ -11,6 +11,42 @@
   const Q_LABELS = ['CUSTOM', 'AF MODE', 'D RANGE', 'WB', 'HIGH ISO NR', 'SIZE', 'QUALITY', 'FILM SIM',
     'HIGHLIGHT', 'SHADOW', 'COLOR', 'SHARPNESS', 'SELF-TIMER', 'FACE/EYE', 'SUBJECT', 'EVF/LCD'];
   const ROWS = 8;
+  // The menu's icon column: its width, the height of each icon with its name, and the top margin.
+  const SIDE = 116, ENTRY = 60, TOP = 6;
+
+  // The menu icons, drawn as simple shapes in the spirit of the camera's (not copies of them).
+  // s is the icon's size in pixels; bg is the colour behind it, used for the cut-outs.
+  function drawIcon(x, id, cx, cy, s, fg, bg) {
+    x.save(); x.fillStyle = fg; x.strokeStyle = fg; x.lineCap = 'round'; x.lineJoin = 'round';
+    const at = (a, b) => [cx + a * s, cy + b * s];
+    const rect = (a, b, w, h) => x.fillRect(cx + a * s, cy + b * s, w * s, h * s);
+    const disc = (a, b, r, col) => { x.fillStyle = col || fg; x.beginPath(); x.arc(cx + a * s, cy + b * s, r * s, 0, 7); x.fill(); x.fillStyle = fg; };
+    const poly = pts => { x.beginPath(); pts.forEach(([a, b], i) => { const p = at(a, b); if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath(); x.fill(); };
+    const word = (t, a, b, size) => { x.font = `800 ${size * s}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cx + a * s, cy + b * s); };
+    switch (id) {
+      case 'iq': word('I.Q.', 0, 0.04, 0.64); break;
+      case 'af-mf': word('AF', -0.17, -0.21, 0.46); word('MF', 0.17, 0.24, 0.46); break;
+      case 'shooting': // a camera: body, viewfinder hump and lens
+        rect(-0.46, -0.2, 0.92, 0.58); rect(-0.2, -0.36, 0.4, 0.18); disc(0, 0.09, 0.21, bg); disc(0, 0.09, 0.11); break;
+      case 'flash': poly([[0.1, -0.5], [-0.3, 0.06], [-0.03, 0.06], [-0.13, 0.5], [0.3, -0.08], [0.04, -0.08]]); break;
+      case 'movie': // a film camera: two reels on a body, lens to the left
+        disc(-0.07, -0.21, 0.17); disc(0.26, -0.21, 0.17); rect(-0.2, -0.02, 0.64, 0.38); poly([[-0.2, 0.08], [-0.46, -0.04], [-0.46, 0.4], [-0.2, 0.28]]); break;
+      case 'setup': { // a wrench: handle, head and the open jaw
+        const a = at(-0.36, 0.36), b = at(0.1, -0.1);
+        x.lineWidth = 0.17 * s; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
+        disc(0.19, -0.19, 0.23); disc(0.33, -0.33, 0.13, bg); break;
+      }
+      case 'network': { // a wavy line
+        x.lineWidth = 0.13 * s; x.beginPath();
+        for (let i = 0; i <= 24; i++) { const t = i / 24, p = at(-0.44 + 0.88 * t, -0.17 * Math.sin(t * 3 * Math.PI)); if (i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }
+        x.stroke(); break;
+      }
+      case 'playback': // ▶ in a box
+        x.lineWidth = 0.08 * s; x.strokeRect(cx - 0.42 * s, cy - 0.32 * s, 0.84 * s, 0.64 * s); poly([[-0.12, -0.18], [-0.12, 0.18], [0.2, 0]]); break;
+      default: word(String(id || '?').slice(0, 2).toUpperCase(), 0, 0, 0.5);
+    }
+    x.restore();
+  }
 
   function Screen(canvas, app) {
     this.c = canvas; canvas.width = W; canvas.height = H;
@@ -19,21 +55,48 @@
     this.ui = { mode: 'live', disp: 0, set: 'shooting', tab: 0, row: 0, col: 'items', open: false, opt: 0, q: 0, play: 0, flash: 0, vm: -1e9 };
   }
   Screen.Q_ITEMS = Q_ITEMS;
+  Screen.drawIcon = drawIcon;
 
-  // Tabs shown in the menu: the shooting tabs, then set-up and network (or the playback menu).
-  Screen.prototype.tabs = function () {
-    const M = (window.XT5 && XT5.menus) || {};
-    if (this.ui.set === 'playback') return (M.playback ? M.playback.tabs : []);
-    return [].concat(M.shooting ? M.shooting.tabs : [], M.setup ? M.setup.tabs : [], M.network ? M.network.tabs : []);
+  // The menu's icon column for the menu that's open (photo or playback): each icon with the tabs under it,
+  // in the camera's order (data/menu-icons.js). Most icons hold one tab; the wrench holds the six set-up tabs.
+  Screen.prototype.groups = function () {
+    const set = this.ui.set === 'playback' ? 'playback' : 'shooting';
+    this._groups = this._groups || {};
+    if (this._groups[set]) return this._groups[set];
+    const X = window.XT5 || {}, M = X.menus || {}, MI = X.menuIcons, byId = {};
+    Object.values(M).forEach(m => m.tabs.forEach(t => { byId[t.id] = t; }));
+    let groups;
+    if (MI) {
+      groups = MI.columns[set].map(id => MI.icons.find(ic => ic.id === id)).filter(Boolean)
+        .map(ic => ({ icon: ic, tabs: ic.tabs.map(t => byId[t]).filter(Boolean) })).filter(g => g.tabs.length);
+    } else { // without the icon data: one entry per tab, named by its short label
+      const tabs = set === 'playback' ? (M.playback ? M.playback.tabs : [])
+        : [].concat(M.shooting ? M.shooting.tabs : [], M.setup ? M.setup.tabs : [], M.network ? M.network.tabs : []);
+      groups = tabs.map(t => ({ icon: { id: null, label: t.short, look: t.short }, tabs: [t] }));
+    }
+    return (this._groups[set] = groups);
   };
+  // Every tab of the open menu, in order: the menu cursor (ui.tab) counts through these.
+  Screen.prototype.tabs = function () { return [].concat(...this.groups().map(g => g.tabs)); };
+  // Which icon holds the current tab, and the first tab under an icon.
+  Screen.prototype.groupIndex = function () {
+    const gs = this.groups(); let n = 0;
+    for (let i = 0; i < gs.length; i++) { n += gs[i].tabs.length; if (this.ui.tab < n) return i; }
+    return 0;
+  };
+  Screen.prototype.firstTab = function (gi) { return this.groups().slice(0, gi).reduce((n, g) => n + g.tabs.length, 0); };
+  Screen.prototype.currentGroup = function () { return this.groups()[this.groupIndex()]; };
   Screen.prototype.current = function () {
     const tabs = this.tabs(), t = tabs[this.ui.tab]; if (!t) return {};
     return { tab: t, item: t.items[this.ui.row] };
   };
 
   // Open the menu on a given item (used when a lesson or preset says "show me").
+  // The set-up and network tabs are in both menus, so look in the open menu first: a link from a card
+  // then stays in the playback menu when that's the one showing.
   Screen.prototype.goTo = function (id) {
-    for (const set of ['shooting', 'playback']) {
+    const was = this.ui.set, sets = this.ui.mode === 'menu' && was === 'playback' ? ['playback', 'shooting'] : ['shooting', 'playback'];
+    for (const set of sets) {
       this.ui.set = set;
       const tabs = this.tabs();
       for (let ti = 0; ti < tabs.length; ti++) {
@@ -41,7 +104,7 @@
         if (ri >= 0) { Object.assign(this.ui, { mode: 'menu', tab: ti, row: ri, col: 'items', open: false }); return tabs[ti].items[ri]; }
       }
     }
-    this.ui.set = 'shooting';
+    this.ui.set = was;
     return null;
   };
 
@@ -61,7 +124,11 @@
     if (btn === 'focus-stick' && u.mode !== 'menu' && u.mode !== 'q') { app.recentre && app.recentre(); return null; }
     const arrow = btn === 'selector' ? dir : null;
     if (u.mode === 'live') {
-      if (btn === 'menu-ok' || btn === 'focus-stick') { u.mode = 'menu'; u.set = 'shooting'; u.open = false; return this.current().item; }
+      if (btn === 'menu-ok' || btn === 'focus-stick') {
+        // Coming from the playback menu, the cursor counted through its tabs: start the photo menu at the top.
+        if (u.set !== 'shooting') { u.set = 'shooting'; u.tab = 0; u.row = 0; }
+        u.mode = 'menu'; u.open = false; return this.current().item;
+      }
       if (btn === 'disp-back') { u.disp = (u.disp + 1) % 2; return null; }
       return null;
     }
@@ -91,10 +158,17 @@
       if (btn === 'disp-back' || arrow === 'left') u.open = false;
       return item;
     }
-    if (btn === 'disp-back') { u.mode = u.set === 'playback' ? 'play' : 'live'; u.set = 'shooting'; return null; }
+    if (btn === 'disp-back') {
+      const fromPlay = u.set === 'playback';
+      u.mode = fromPlay ? 'play' : 'live'; u.set = 'shooting';
+      if (fromPlay) { u.tab = 0; u.row = 0; }
+      return null;
+    }
+    // In the icon column, up and down move from icon to icon (the wrench's six tabs share one icon).
     if (u.col === 'tabs') {
-      if (arrow === 'up') { u.tab = (u.tab + tabs.length - 1) % tabs.length; u.row = 0; }
-      if (arrow === 'down') { u.tab = (u.tab + 1) % tabs.length; u.row = 0; }
+      const n = this.groups().length, gi = this.groupIndex();
+      if (arrow === 'up') { u.tab = this.firstTab((gi + n - 1) % n); u.row = 0; }
+      if (arrow === 'down') { u.tab = this.firstTab((gi + 1) % n); u.row = 0; }
       if (arrow === 'right' || btn === 'menu-ok' || btn === 'focus-stick') u.col = 'items';
       return this.current().item;
     }
@@ -124,7 +198,15 @@
         else u.open = false;
         return item;
       }
-      if (px < 88) { const i = Math.floor((py - 8) / 36); const tabs = this.tabs(); if (i >= 0 && i < tabs.length) { u.tab = i; u.row = 0; u.col = 'items'; } return this.current().item; }
+      // A click on an icon highlights it (its card says what it holds); a second click goes into its tab.
+      if (px < SIDE) {
+        const gi = Math.floor((py - TOP) / this._entry());
+        if (gi >= 0 && gi < this.groups().length) {
+          if (gi === this.groupIndex() && u.col === 'tabs') u.col = 'items';
+          else { if (gi !== this.groupIndex()) { u.tab = this.firstTab(gi); u.row = 0; } u.col = 'tabs'; }
+        }
+        return this.current().item;
+      }
       if (py > 48 && py < 48 + ROWS * 48) {
         const page = Math.floor(u.row / ROWS), r = page * ROWS + Math.floor((py - 48) / 48);
         const tab = this.current().tab;
@@ -216,33 +298,58 @@
     x.beginPath(); x.moveTo(px, y - 6); x.lineTo(px - 6, y - 16); x.lineTo(px + 6, y - 16); x.closePath(); x.fill();
   };
 
+  // Shortens text with … until it fits maxW pixels at the given size and weight.
+  Screen.prototype._fit = function (s, maxW, size, weight) {
+    const x = this.x; x.font = `${weight || 600} ${size}px ${FONT}`;
+    if (x.measureText(s).width <= maxW) return s;
+    let n = s.length - 1;
+    while (n > 1 && x.measureText(s.slice(0, n).trimEnd() + '…').width > maxW) n--;
+    return s.slice(0, n).trimEnd() + '…';
+  };
+  // Height of each icon in the column: shrinks only if a column would not fit (it can't with the icon data).
+  Screen.prototype._entry = function () { return Math.min(ENTRY, Math.floor((H - TOP) / Math.max(1, this.groups().length))); };
+
   Screen.prototype._menu = function () {
     const x = this.x, u = this.ui, app = this.app, tabs = this.tabs(), tab = tabs[u.tab];
+    const groups = this.groups(), gi = this.groupIndex(), X0 = SIDE + 8;
     x.fillStyle = '#0e0e0f'; x.fillRect(0, 0, W, H);
-    // Tab column.
-    x.fillStyle = '#1b1b1d'; x.fillRect(0, 0, 88, H);
-    tabs.forEach((t, i) => {
-      const y = 8 + i * 36;
-      if (i === u.tab) { x.fillStyle = u.col === 'tabs' ? ACCENT : '#3a3a3e'; x.fillRect(0, y, 88, 34); }
-      this._text(t.short.length > 10 ? t.short.slice(0, 9) + '…' : t.short, 7, y + 17, 17, '#eee', 'left', 600);
+    // The icon column, as on the camera, with each icon's name under it (the camera shows the icons only).
+    x.fillStyle = '#1b1b1d'; x.fillRect(0, 0, SIDE, H);
+    const eh = this._entry(), k = eh / ENTRY;
+    groups.forEach((g, i) => {
+      const y = TOP + i * eh, sel = i === gi, bg = sel ? (u.col === 'tabs' ? ACCENT : '#3a3a3e') : '#1b1b1d';
+      if (sel) { x.fillStyle = bg; x.fillRect(0, y, SIDE, eh - 4); }
+      drawIcon(x, g.icon.id, SIDE / 2, y + 20 * k, 28 * k, '#fff', bg);
+      this._text(this._fit(g.icon.label, SIDE - 6, 19 * k, 600), SIDE / 2, y + 44 * k, 19 * k, sel ? '#fff' : '#d0d0d4', 'center', 600);
     });
     if (!tab) return;
-    const pages = Math.ceil(tab.items.length / ROWS), page = Math.floor(u.row / ROWS);
-    this._text(tab.name, 104, 24, 25, '#fff', 'left', 700);
+    const pages = Math.max(1, Math.ceil(tab.items.length / ROWS)), page = Math.floor(u.row / ROWS);
+    // Like the camera, a tab with an icon of its own shows the icon before its name; the set-up tabs don't.
+    const own = groups[gi] && groups[gi].tabs.length === 1 && groups[gi].icon.id;
+    if (own) drawIcon(x, own, X0 + 22, 24, 26, '#fff', '#0e0e0f');
+    const tx = own ? X0 + 44 : X0 + 8;
+    this._text(this._fit(tab.name, W - 70 - tx, 25, 700), tx, 24, 25, '#fff', 'left', 700);
     this._text(`${page + 1}/${pages}`, W - 16, 24, 20, '#aaa', 'right');
-    x.fillStyle = '#333'; x.fillRect(96, 46, W - 96, 1);
+    x.fillStyle = '#333'; x.fillRect(X0, 46, W - X0, 1);
     tab.items.slice(page * ROWS, page * ROWS + ROWS).forEach((it, i) => {
       const y = 48 + i * 48, sel = page * ROWS + i === u.row;
-      if (sel) { x.fillStyle = u.col === 'items' ? ACCENT : '#2c2c30'; x.fillRect(96, y + 2, W - 100, 44); }
-      const v = app.valueOf(it);
-      const room = v ? 26 : 38;
-      const name = it.name.length > room ? it.name.slice(0, room - 1) + '…' : it.name;
-      this._text(name, 108, y + 24, 24, '#fff', 'left', 600);
-      if (v) this._text(v.length > 14 ? v.slice(0, 13) + '…' : v, W - 18, y + 24, 20, sel ? '#fff' : '#9fd0ff', 'right', 500);
-      if (app.presetMark(it.id)) { x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(101, y + 24, 3.5, 0, 7); x.fill(); }
+      if (sel) { x.fillStyle = u.col === 'items' ? ACCENT : '#2c2c30'; x.fillRect(X0, y + 2, W - X0 - 4, 44); }
+      const v = app.valueOf(it), nx = X0 + 12;
+      let right = W - 18;
+      if (v) { // the value gets whatever the name leaves free, and at least 170 px
+        x.font = `600 24px ${FONT}`;
+        const room = Math.max(170, right - nx - x.measureText(it.name).width - 16);
+        const vs = this._fit(v, room, 20, 500);
+        this._text(vs, right, y + 24, 20, sel ? '#fff' : '#9fd0ff', 'right', 500);
+        right -= x.measureText(vs).width + 16;
+      }
+      this._text(this._fit(it.name, right - nx, 24, 600), nx, y + 24, 24, '#fff', 'left', 600);
+      if (app.presetMark(it.id)) { x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(X0 + 5, y + 24, 3.5, 0, 7); x.fill(); }
     });
-    x.fillStyle = '#1b1b1d'; x.fillRect(88, H - 34, W - 88, 34);
-    this._text(u.open ? '▲▼ choose   OK set   BACK cancel' : '▲▼ move   ◀ tabs   ▶/OK open   BACK exit', 104, H - 17, 18, '#bbb', 'left', 500);
+    x.fillStyle = '#1b1b1d'; x.fillRect(SIDE, H - 34, W - SIDE, 34);
+    const help = u.open ? '▲▼ choose   OK set   BACK cancel'
+      : u.col === 'tabs' ? '▲▼ pick an icon   ▶/OK go in   BACK exit' : '▲▼ move   ◀ icons   ▶/OK open   BACK exit';
+    this._text(help, X0 + 8, H - 17, 18, '#bbb', 'left', 500);
     if (u.open) this._options(tab.items[u.row]);
   };
 
@@ -251,7 +358,7 @@
   Screen.prototype._options = function (item) {
     const x = this.x, opts = item.options || [], cur = this.app.valueOf(item);
     const first = this._optFirst(opts.length), top = this._optTop(opts.length), n = Math.min(opts.length, 9);
-    x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(88, 0, W - 88, H);
+    x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(SIDE, 0, W - SIDE, H);
     x.fillStyle = '#1e1e21'; x.fillRect(300, top - 8, W - 316, n * 40 + 16);
     opts.slice(first, first + 9).forEach((o, i) => {
       const y = top + i * 40, idx = first + i;

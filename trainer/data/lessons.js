@@ -10,7 +10,7 @@ XT5.lessons = [
     steps: [
       { text: 'Charge the batteries. Your dual charger does two at once; the camera also charges the battery inside it over USB-C (about 3 hours, camera switched off). Fujifilm recommends genuine NP-W235 batteries.', show: 'control:battery' },
       { text: 'Put an SD card in slot 1, behind the door on the grip side.', show: 'control:card-slots' },
-      { text: 'Switch on with the collar round the shutter button, then set the language, date and time when asked.', show: 'menu:date-time' },
+      { text: 'Switch on with the collar round the shutter button, then set the language, date and time when asked.', show: ['menu:language', 'menu:date-time'] },
       { text: 'Format the card in the camera. It wipes the card and sets it up for this camera; do it once for every new card.', show: 'menu:format' },
       { text: 'Stop the camera from firing with no card in it, so you never lose a shot that was never saved.', show: 'menu:shoot-without-card' },
       { text: 'Save a RAW file with every picture: set IMAGE QUALITY to FINE+RAW. The JPEG is ready to share; the RAW lets you rescue and re-edit later.', show: 'menu:image-quality' },

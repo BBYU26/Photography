@@ -3,13 +3,15 @@
 const path = require('path');
 const T = p => path.join(__dirname, '..', 'trainer', p);
 global.window = globalThis;
-['data/controls.js', 'data/menu-shooting.js', 'data/menu-setup.js', 'data/lessons.js', 'data/presets.js', 'data/kit.js', 'data/care.js', 'app/exposure.js', 'app/lab.js'].forEach(f => require(T(f)));
+['data/controls.js', 'data/menu-shooting.js', 'data/menu-setup.js', 'data/menu-icons.js', 'data/lessons.js', 'data/presets.js', 'data/kit.js', 'data/care.js', 'app/exposure.js', 'app/lab.js'].forEach(f => require(T(f)));
 // The lab's scenes: every app/scenes/*.js that index.html loads (registration needs no browser).
 const html = require('fs').readFileSync(T('index.html'), 'utf8');
 const sceneFiles = [...html.matchAll(/<script[^>]* src="(app\/scenes\/[a-z0-9-]+\.js)"[^>]*><\/script>/g)].map(m => m[1]);
 const sceneIds = [], sceneFileErrors = [], focusGiven = {};
 // A scene file on disk that index.html does not load would never appear in the lab.
 require('fs').readdirSync(T('app/scenes')).filter(f => f.endsWith('.js')).forEach(f => { if (!sceneFiles.includes('app/scenes/' + f)) sceneFileErrors.push(`app/scenes/${f} is not loaded by index.html`); });
+// The same for the data files: this script loads them itself, so it would not notice index.html dropping one.
+const dataFileErrors = require('fs').readdirSync(T('data')).filter(f => f.endsWith('.js') && !html.includes(`<script src="data/${f}"></script>`)).map(f => `data/${f} is not loaded by index.html`);
 const addScene = globalThis.Lab.addScene;
 // addScene quietly falls back to the first target for a bad default focus: keep what the author wrote.
 globalThis.Lab.addScene = def => { sceneIds.push(def.id); focusGiven[def.id] = def.focus; return addScene(def); };
@@ -38,6 +40,44 @@ for (const m of Object.values(X.menus)) for (const t of m.tabs) for (const it of
   if (items[it.id]) err(`duplicate menu id ${it.id}`);
   items[it.id] = it;
   if (!it.what) err(`menu ${it.id} has no "what"`);
+}
+
+// The menu's icon column (data/menu-icons.js): every tab sits under exactly one icon, every icon is drawn
+// by drawIcon in app/screen.js, and each column fits the screen's height.
+const MI = X.menuIcons;
+if (!MI) err('data/menu-icons.js: XT5.menuIcons is missing');
+else {
+  const allTabs = Object.values(X.menus).flatMap(m => m.tabs), tabIds = new Set(allTabs.map(t => t.id));
+  const iconIds = MI.icons.map(ic => ic.id), under = {};
+  const drawBody = screenSrc.match(/function drawIcon[\s\S]*?\n  }\n/);
+  const drawn = drawBody ? [...drawBody[0].matchAll(/^\s*case '([a-z-]+)':/gm)].map(m => m[1]) : [];
+  if (!drawBody) err('app/screen.js: drawIcon not found, so the menu icons can\'t be checked');
+  const sizes = screenSrc.match(/const SIDE = \d+, ENTRY = (\d+), TOP = (\d+);/);
+  if (!sizes) err('app/screen.js: the SIDE, ENTRY, TOP line has changed shape; update check-data.js');
+  const fits = sizes ? Math.floor((480 - +sizes[2]) / +sizes[1]) : Infinity;
+  MI.icons.forEach(ic => {
+    if (iconIds.indexOf(ic.id) !== iconIds.lastIndexOf(ic.id)) err(`menu icon ${ic.id} is listed twice`);
+    if (!ic.label || !ic.look) err(`menu icon ${ic.id} needs a label and a look`);
+    if (!drawn.includes(ic.id)) err(`menu icon ${ic.id} has no drawing in app/screen.js drawIcon`);
+    if (ic.tabs.length > 1 && (!ic.name || !ic.what || !ic.manual)) err(`menu icon ${ic.id} holds several tabs, so it needs a name, a what and a manual link`);
+    if (!Object.values(MI.columns).some(col => col.includes(ic.id))) err(`menu icon ${ic.id} is in no column`);
+    ic.tabs.forEach(t => {
+      if (!tabIds.has(t)) err(`menu icon ${ic.id} names unknown tab ${t}`);
+      if (under[t]) err(`menu tab ${t} is under two icons (${under[t]} and ${ic.id})`);
+      under[t] = ic.id;
+    });
+  });
+  Object.entries(MI.columns).forEach(([k, col]) => {
+    col.forEach((id, i) => {
+      if (!iconIds.includes(id)) err(`menu column ${k} names unknown icon ${id}`);
+      if (col.indexOf(id) !== i) err(`menu column ${k} lists icon ${id} twice`);
+    });
+    if (col.length > fits) err(`menu column ${k} has ${col.length} icons; the screen fits ${fits}`);
+  });
+  allTabs.forEach(t => {
+    if (!under[t.id]) err(`menu tab ${t.id} is under no icon, so the camera screen never shows it`);
+    if (!t.what) err(`menu tab ${t.id} has no "what"`);
+  });
 }
 
 faceIds.forEach(id => { if (!controls.has(id) && !kit.has(id)) err(`3D part ${id} has no explainer`); });
@@ -93,6 +133,7 @@ X.presets.forEach(p => {
 
 // Lab scenes: unique ids, sensible layers and targets, and every preset points at a real scene.
 sceneFileErrors.forEach(m => err(`scene file ${m}`));
+dataFileErrors.forEach(m => err(m));
 const SC = globalThis.Lab.SCENES;
 sceneIds.forEach((id, i) => { if (sceneIds.indexOf(id) !== i) err(`scene id ${id} is registered twice`); });
 SC.forEach(s => {

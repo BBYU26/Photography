@@ -1,6 +1,6 @@
 # Learning the Fujifilm X-T5: plan
 
-Status (13 Dec 2026): approved. Phase 1 is built and live at https://camera.bobbyyu.me. Added on request during the build: genre presets, a kit section, photo statistics, a Care tab, an effects-lab scene for each preset, and buttons for the official guides. From 13 Dec the work happens in Claude Code cloud sessions. Lessons 0 to 2 are written; lessons 3 to 11 are titles and goals, each written after the debrief of the one before. Bobby has done lessons 0 and 1 and is half-way through lesson 2. Next, separate from the lessons: show the icons from the camera's menu next to their names in the trainer, so the icons on the camera make sense. After lesson 2: a debrief, then lesson 3 is written from it.
+Status (13 Dec 2026): approved. Phase 1 is built and live at https://camera.bobbyyu.me. Added on request during the build: genre presets, a kit section, photo statistics, a Care tab, an effects-lab scene for each preset, and buttons for the official guides. From 13 Dec the work happens in Claude Code cloud sessions. Lessons 0 to 2 are written; lessons 3 to 11 are titles and goals, each written after the debrief of the one before. Bobby has done lessons 0 and 1 and is half-way through lesson 2. On 13 Dec, separate from the lessons, the trainer's menu got the camera's icons with their names, so the icons on the camera make sense. Next, after lesson 2: a debrief, then lesson 3 is written from it.
 
 Decisions: photos first, movies later. Explainers are simplified in my own words and link to the official pages. Firmware 4.32 (the manual covers 4.30). The trainer is a static web page, not a desktop program.
 
@@ -80,6 +80,7 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
   Each card says whether it comes from Fujifilm or is advice, and links its sources.
 - **A lab scene for each preset** (added 13 Dec). Applying a preset opens its own scene in the effects lab, for example a city street for C1 or a conference talk for C7. The lab's sidebar groups the controls, and dragging a slider draws a quicker half-size picture.
 - **Official guides** (added 13 Dec). Buttons in the top bar open the owner's manual and the quick start guide.
+- **Menu icons** (added 13 Dec, separate from the lessons). The camera's MENU shows a column of icons, not tab names, so the trainer's menu now has the same icons in the same order, each with its name underneath. Highlight an icon (◀ from the menu, or tap it) and the card says what that tab is for and what each setting in it does, with a link to each one. The wrench holds the six set-up tabs, as on the camera, and the playback menu shows a shorter column: playback, wrench and network. Each item's card also shows which icon it sits under. The language item (言語/LANG.) was added to USER SETTING.
 
 ## Check on the camera (things the manual text could not settle)
 
@@ -93,6 +94,7 @@ When Bobby checks one of these on the camera, update the 3D model or the explain
 - Whether USB CARD READER mounts the card on Linux (the manual covers only Windows and macOS).
 - Which Neewer grip it is, and whether the battery door opens with it fitted.
 - Whether the filter has a front thread, and whether the lens hood fits over it at 18 mm.
+- The menu's icon column: how you move between the six set-up sections under the wrench (the trainer pages through them in order), whether a MY icon shows while MY MENU is empty, and whether firmware 4.32 still labels the language item 言語/LANG.
 
 ## Known issues (noted in reviews, not fixed yet)
 

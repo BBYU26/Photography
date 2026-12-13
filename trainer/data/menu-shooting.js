@@ -8,6 +8,7 @@ XT5.menus.shooting = {
       id: 'image-quality-tab',
       name: 'IMAGE QUALITY SETTING',
       short: 'Image quality',
+      what: 'How each photo is recorded and how it looks: file size and type (JPEG, HEIF, RAW), film simulation and colour, white balance, dynamic range and tone, noise reduction, and the seven custom setting banks (C1 to C7).',
       manual: 'menu_shooting/image_quality_setting/',
       items: [
         {
@@ -369,6 +370,7 @@ XT5.menus.shooting = {
       id: 'af-mf-tab',
       name: 'AF/MF SETTING',
       short: 'Focus',
+      what: 'How the camera focuses: the focus area and AF mode, face, eye and subject detection, the aids for focusing by hand (MF), and what a tap on the touch screen does.',
       manual: 'menu_shooting/af_mf_setting/',
       items: [
         {
@@ -614,6 +616,7 @@ XT5.menus.shooting = {
       id: 'shooting-tab',
       name: 'SHOOTING SETTING',
       short: 'Shooting',
+      what: 'How pictures are taken: burst speeds and the self-timer, how the camera measures light (PHOTOMETRY), the shutter type, the interval timer and multiple exposures, stabilisation (IS MODE) and the limits for auto ISO.',
       manual: 'menu_shooting/shooting_setting/',
       items: [
         {
@@ -845,6 +848,7 @@ XT5.menus.shooting = {
       id: 'flash-tab',
       name: 'FLASH SETTING',
       short: 'Flash',
+      what: 'Settings for a flash unit fitted on the hot shoe: how and when it fires, red-eye reduction, and controlling other flashes wirelessly. They only matter once a flash is attached.',
       manual: 'menu_shooting/flash_setting/',
       items: [
         {
@@ -922,6 +926,7 @@ XT5.menus.shooting = {
       id: 'movie-tab',
       name: 'MOVIE SETTING',
       short: 'Movie',
+      what: 'Settings for movies you start from photo mode with a button set to MOVIE RECORDING RELEASE: frame size and rate, slow motion, where movies are saved, stabilisation and sound. Changing one here changes the same item in the movie menus, which appear with the STILL/MOVIE dial on MOVIE.',
       manual: 'menu_shooting/movie_setting_still_photography/',
       items: [
         {

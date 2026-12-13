@@ -10,6 +10,8 @@
   const CONTROLS = {}; (X.controls || []).forEach(c => { CONTROLS[c.id] = c; });
   const ITEMS = {};
   Object.entries(X.menus || {}).forEach(([mk, m]) => m.tabs.forEach(t => t.items.forEach(it => { ITEMS[it.id] = { item: it, tab: t, menu: m, key: mk }; })));
+  // The icon each menu tab sits under in the camera's menu (data/menu-icons.js).
+  const ICON_OF = {}; ((X.menuIcons && X.menuIcons.icons) || []).forEach(ic => ic.tabs.forEach(t => { ICON_OF[t] = ic; }));
   const KIT = {}; (X.kit || []).forEach(k => { KIT[k.id] = k; });
   // Factory settings we are sure of; anything else shows blank until set.
   const DEFAULTS = { 'view-mode-setting': 'EYE SENSOR', 'image-quality': 'FINE', 'image-size': 'L 3:2', 'select-jpeg-heif': 'JPEG', 'film-simulation': 'PROVIA/STANDARD', 'white-balance': 'AUTO', 'dynamic-range': '100%', photometry: 'MULTI', 'shutter-type': 'MECHANICAL SHUTTER', 'grain-effect': 'OFF', 'color-chrome-effect': 'OFF', 'color-chrome-fx-blue': 'OFF', 'smooth-skin-effect': 'OFF', 'self-timer': 'OFF' };
@@ -189,7 +191,7 @@
     model && model.press(id);
     const item = screen.press(id, dir);
     screenDirty = true;
-    if (item && (screen.ui.mode === 'menu' || screen.ui.mode === 'q')) showItem(item.id, true);
+    if (item && (screen.ui.mode === 'menu' || screen.ui.mode === 'q')) showFromScreen(item);
     else showControl(id, true);
     if (id === 'shutter-button') changed();
   }
@@ -236,12 +238,52 @@
     if (link) bits.push(`<a href="${esc(link)}" target="_blank" rel="noopener">${link.includes('fujifilm-dsc') ? 'Official manual page' : 'Official page'} ↗</a>`);
     return bits.length ? `<p class="meta">${bits.join(' · ')}</p>` : '';
   }
+  // What the camera screen has highlighted: an icon in the menu's icon column, or a menu item.
+  function showFromScreen(item) {
+    const u = screen.ui;
+    if (u.mode === 'menu' && u.col === 'tabs' && !u.open) showMenuIcon(); else showItem(item.id, true);
+  }
+  // Small copies of the menu icons in the card, drawn by the same code as the camera screen.
+  function paintIcons() {
+    document.querySelectorAll('#card canvas[data-icon]').forEach(c => {
+      const g = c.getContext('2d'), s = c.width;
+      g.fillStyle = '#1b1b1d'; g.fillRect(0, 0, s, s);
+      window.CameraScreen.drawIcon(g, c.dataset.icon, s / 2, s / 2, s * 0.62, '#fff', '#1b1b1d');
+    });
+  }
+  // How to open the menu an icon is in: MENU/OK, or ▶ first for the icon only the playback menu has.
+  const menuKey = ic => !X.menuIcons || X.menuIcons.columns.shooting.includes(ic.id) ? 'MENU/OK' : '▶, then MENU/OK';
+  const iconCanvas = (ic, size) => ic.id ? `<canvas class="micon${size < 60 ? ' sm' : ''}" width="${size}" height="${size}" data-icon="${esc(ic.id)}" aria-hidden="true"></canvas>` : '';
+  // The card for the highlighted icon: what its tab holds, and each item in it with what the item does.
+  function showMenuIcon() {
+    const g = screen.currentGroup(); if (!g) return;
+    const ic = g.icon, one = g.tabs.length === 1, t0 = g.tabs[0];
+    model && model.highlight('lcd');
+    let h = `<h2 class="mihead">${iconCanvas(ic, 88)}<span>${esc(one ? t0.name : ic.name || ic.label)}</span></h2>`;
+    h += `<p class="path">${esc(menuKey(ic))} › the icon that shows ${esc(ic.look)}</p>`;
+    if (!one && ic.what) h += `<p>${esc(ic.what)}</p>`;
+    // Each tab's settings fold away, so the wrench's six tabs stay short: the tab the cursor is in starts open.
+    const first = screen.firstTab(screen.groupIndex());
+    g.tabs.forEach((t, i) => {
+      if (!one) h += `<h3>${esc(t.name)}</h3>`;
+      if (t.what) h += `<p>${esc(t.what)}</p>`;
+      h += `<details class="mlist"${one || first + i === screen.ui.tab ? ' open' : ''}><summary>What each of its ${t.items.length} settings does</summary>`
+        + `<dl class="mlist">${t.items.map(it => `<dt><button class="linkish" data-goto="${esc(it.id)}">${esc(it.name)}</button></dt><dd>${esc(it.what || '')}</dd>`).join('')}</dl></details>`;
+    });
+    if (X.menuIcons && X.menuIcons.my && screen.ui.set !== 'playback') h += `<p class="note">${esc(X.menuIcons.my)}</p>`;
+    const link = one ? t0.manual : ic.manual;
+    h += meta(null, link ? MANUAL + link : null);
+    $('#card').innerHTML = h; paintIcons();
+    document.querySelectorAll('#card [data-goto]').forEach(b => b.addEventListener('click', () => showItem(b.dataset.goto)));
+  }
   function showItem(id, fromScreen) {
     const e = ITEMS[id]; if (!e) return;
-    const it = e.item, cur = app.valueOf(it);
+    const it = e.item, cur = app.valueOf(it), ic = ICON_OF[e.tab.id];
     if (!fromScreen) { screen.goTo(id); screenDirty = true; }
     model && model.highlight('lcd');
-    let h = `<h2>${esc(it.name)}</h2><p class="path">${esc(e.menu.name)} › ${esc(e.tab.name)}</p>`;
+    // Where it is on the camera: MENU/OK, then the icon (a tap opens the icon's card), then the tab.
+    const where = ic ? `${esc(menuKey(ic))} › <button class="linkish" data-icon-card="${esc(id)}">${iconCanvas(ic, 44)}${esc(ic.label)}</button> › ${esc(e.tab.name)}` : `${esc(e.menu.name)} › ${esc(e.tab.name)}`;
+    let h = `<h2>${esc(it.name)}</h2><p class="path">${where}</p>`;
     if (it.what) h += `<p>${esc(it.what)}</p>`;
     if (it.options && it.options.length) {
       h += `<h3>Options</h3><div class="try">${it.options.map(o => `<button class="chip small" data-item="${esc(it.id)}" data-opt="${esc(o.name)}" aria-pressed="${o.name === cur}" title="${esc(o.note || '')}">${esc(o.name)}</button>`).join('')}</div>`;
@@ -253,7 +295,9 @@
     if (it.start) h += `<h3>Suggested start<small>advice, not from the manual</small></h3><p class="advice">${esc(it.start)}</p>`;
     if (it.pixel) h += `<h3>On your Pixel</h3><p>${esc(it.pixel)}</p>`;
     h += meta(it.lesson, MANUAL + e.tab.manual + (it.anchor ? '#' + it.anchor : ''));
-    $('#card').innerHTML = h; bindTry();
+    $('#card').innerHTML = h; bindTry(); paintIcons();
+    const back = $('#card [data-icon-card]');
+    if (back) back.addEventListener('click', () => { screen.goTo(id); screen.ui.col = 'tabs'; screenDirty = true; showMenuIcon(); });
   }
   function afterMenuChange(id) {
     screenDirty = true;
@@ -289,11 +333,13 @@
   $('#lcd').addEventListener('click', e => {
     const r = e.target.getBoundingClientRect();
     const it = screen.click((e.clientX - r.left) / r.width * 720, (e.clientY - r.top) / r.height * 480);
-    screenDirty = true; if (it) showItem(it.id, true);
+    screenDirty = true; if (it) showFromScreen(it);
   });
   document.addEventListener('keydown', e => {
     if (!location.hash.startsWith('#camera') && location.hash) return;
     if (e.target.closest('input,textarea,select')) return;
+    // Enter and Space on a focused button, link or fold-out belong to it, not to the camera.
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button,summary,a')) return;
     const k = { ArrowUp: ['selector', 'up'], ArrowDown: ['selector', 'down'], ArrowLeft: ['selector', 'left'], ArrowRight: ['selector', 'right'], Enter: ['menu-ok'], Escape: ['disp-back'], Backspace: ['disp-back'], q: ['q'], p: ['playback'], ' ': ['shutter-button'] }[e.key];
     if (k) { e.preventDefault(); pressButton(k[0], k[1]); }
   });
