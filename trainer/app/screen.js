@@ -58,7 +58,8 @@
   Screen.drawIcon = drawIcon;
 
   // The menu's icon column for the menu that's open (photo or playback): each icon with the tabs under it,
-  // in the camera's order (data/menu-icons.js). Most icons hold one tab; the wrench holds the six set-up tabs.
+  // in the camera's order (data/menu-icons.js). Most icons hold one tab; the wrench holds the six set-up
+  // tabs, which the camera shows as a list of folders.
   Screen.prototype.groups = function () {
     const set = this.ui.set === 'playback' ? 'playback' : 'shooting';
     this._groups = this._groups || {};
@@ -86,6 +87,20 @@
   };
   Screen.prototype.firstTab = function (gi) { return this.groups().slice(0, gi).reduce((n, g) => n + g.tabs.length, 0); };
   Screen.prototype.currentGroup = function () { return this.groups()[this.groupIndex()]; };
+  // Does the current icon hold several tabs (the wrench)? Then its tabs are folders: ui.col is 'folders'
+  // while the cursor is in the list of folders, and 'items' once it has gone into one.
+  Screen.prototype.nested = function () { const g = this.currentGroup(); return !!g && g.tabs.length > 1; };
+  // The places ▲ and ▼ step through, in order, outside a folder: every setting of a one-tab icon, and
+  // each folder in a list of folders. Past the end of one tab, the cursor runs on into the next.
+  Screen.prototype._stops = function () {
+    const out = [];
+    this.groups().forEach((g, gi) => {
+      const first = this.firstTab(gi);
+      if (g.tabs.length > 1) g.tabs.forEach((t, i) => out.push({ tab: first + i, row: 0, col: 'folders' }));
+      else g.tabs[0].items.forEach((it, r) => out.push({ tab: first, row: r, col: 'items' }));
+    });
+    return out;
+  };
   Screen.prototype.current = function () {
     const tabs = this.tabs(), t = tabs[this.ui.tab]; if (!t) return {};
     return { tab: t, item: t.items[this.ui.row] };
@@ -118,15 +133,17 @@
       if (u.mode !== 'live') { u.mode = 'live'; u.open = false; return null; }
       app.takePhoto(); u.flash = performance.now(); return null;
     }
-    if (btn === 'q') { u.mode = u.mode === 'q' ? 'live' : 'q'; return u.mode === 'q' ? this._qItem() : null; }
-    if (btn === 'playback') { u.mode = u.mode === 'play' ? 'live' : 'play'; u.play = app.shots.length - 1; return null; }
+    // Q and playback leave the menu, so they also close an option list left open in it. (An open list
+    // carried into the playback menu, whose first item has no options, and ▲ or ▼ then crashed.)
+    if (btn === 'q') { u.open = false; u.mode = u.mode === 'q' ? 'live' : 'q'; return u.mode === 'q' ? this._qItem() : null; }
+    if (btn === 'playback') { u.open = false; u.mode = u.mode === 'play' ? 'live' : 'play'; u.play = app.shots.length - 1; return null; }
     if (btn === 'delete' && u.mode === 'play' && app.shots.length) { app.shots.splice(u.play, 1); u.play = Math.min(u.play, app.shots.length - 1); return null; }
     if (btn === 'focus-stick' && u.mode !== 'menu' && u.mode !== 'q') { app.recentre && app.recentre(); return null; }
     const arrow = btn === 'selector' ? dir : null;
     if (u.mode === 'live') {
       if (btn === 'menu-ok' || btn === 'focus-stick') {
         // Coming from the playback menu, the cursor counted through its tabs: start the photo menu at the top.
-        if (u.set !== 'shooting') { u.set = 'shooting'; u.tab = 0; u.row = 0; }
+        if (u.set !== 'shooting') { u.set = 'shooting'; u.tab = 0; u.row = 0; u.col = 'items'; }
         u.mode = 'menu'; u.open = false; return this.current().item;
       }
       if (btn === 'disp-back') { u.disp = (u.disp + 1) % 2; return null; }
@@ -135,7 +152,7 @@
     if (u.mode === 'play') {
       if (arrow === 'left') u.play = Math.max(0, u.play - 1);
       if (arrow === 'right') u.play = Math.min(app.shots.length - 1, u.play + 1);
-      if (btn === 'menu-ok') { u.mode = 'menu'; u.set = 'playback'; u.tab = 0; u.row = 0; u.col = 'items'; return this.current().item; }
+      if (btn === 'menu-ok') { u.mode = 'menu'; u.set = 'playback'; u.tab = 0; u.row = 0; u.col = 'items'; u.open = false; return this.current().item; }
       if (btn === 'disp-back') u.disp = (u.disp + 1) % 2;
       return null;
     }
@@ -147,7 +164,8 @@
       if (btn === 'disp-back' || btn === 'menu-ok') { u.mode = 'live'; return null; }
       return this._qItem();
     }
-    // Menu.
+    // Menu. (Only an icon with several tabs has a list of folders.)
+    if (u.col === 'folders' && !this.nested()) u.col = 'items';
     const tabs = this.tabs(), tab = tabs[u.tab];
     const item = tab && tab.items[u.row];
     const opts = item && item.options ? item.options : null;
@@ -158,24 +176,42 @@
       if (btn === 'disp-back' || arrow === 'left') u.open = false;
       return item;
     }
+    const go = arrow === 'right' || btn === 'menu-ok' || btn === 'focus-stick';
+    const inFolder = u.col === 'items' && this.nested();
     if (btn === 'disp-back') {
+      // Inside a folder, BACK goes up to the list of folders; anywhere else it leaves the menu.
+      if (inFolder) { u.col = 'folders'; return this.current().item; }
       const fromPlay = u.set === 'playback';
       u.mode = fromPlay ? 'play' : 'live'; u.set = 'shooting';
-      if (fromPlay) { u.tab = 0; u.row = 0; }
+      if (fromPlay) { u.tab = 0; u.row = 0; u.col = 'items'; }
       return null;
     }
-    // In the icon column, up and down move from icon to icon (the wrench's six tabs share one icon).
+    // In the icon column, up and down move from icon to icon; ▶ goes into the icon's tab, or its folders.
     if (u.col === 'tabs') {
       const n = this.groups().length, gi = this.groupIndex();
       if (arrow === 'up') { u.tab = this.firstTab((gi + n - 1) % n); u.row = 0; }
       if (arrow === 'down') { u.tab = this.firstTab((gi + 1) % n); u.row = 0; }
-      if (arrow === 'right' || btn === 'menu-ok' || btn === 'focus-stick') u.col = 'items';
+      if (go) u.col = this.nested() ? 'folders' : 'items';
       return this.current().item;
     }
-    if (arrow === 'up') { if (u.row === 0) { u.tab = (u.tab + tabs.length - 1) % tabs.length; u.row = tabs[u.tab].items.length - 1; } else u.row--; }
-    if (arrow === 'down') { if (u.row >= tab.items.length - 1) { u.tab = (u.tab + 1) % tabs.length; u.row = 0; } else u.row++; }
-    if (arrow === 'left') u.col = 'tabs';
-    if ((arrow === 'right' || btn === 'menu-ok' || btn === 'focus-stick') && opts && opts.length) {
+    if (inFolder) { // inside a folder the cursor goes round its settings, and ◀ goes back to the folders
+      const n = tab.items.length;
+      if (arrow === 'up') u.row = (u.row + n - 1) % n;
+      if (arrow === 'down') u.row = (u.row + 1) % n;
+      if (arrow === 'left') { u.col = 'folders'; return this.current().item; }
+    } else {
+      if (arrow === 'up' || arrow === 'down') {
+        const stops = this._stops(), i = stops.findIndex(s => s.tab === u.tab && (s.col === 'folders' || s.row === u.row));
+        Object.assign(u, stops[(i + (arrow === 'up' ? stops.length - 1 : 1)) % stops.length]);
+      }
+      if (arrow === 'left') u.col = 'tabs';
+      if (u.col === 'folders') { // in the list of folders, ▶ or MENU/OK opens the highlighted one
+        // Going back in lands on the setting the cursor came out from, or the first one.
+        if (go) { u.col = 'items'; if (u.row >= this.current().tab.items.length) u.row = 0; }
+        return this.current().item;
+      }
+    }
+    if (go && opts && opts.length) {
       u.open = true; const cur = app.valueOf(item); u.opt = Math.max(0, opts.findIndex(o => o.name === cur));
     }
     return this.current().item;
@@ -202,12 +238,21 @@
       if (px < SIDE) {
         const gi = Math.floor((py - TOP) / this._entry());
         if (gi >= 0 && gi < this.groups().length) {
-          if (gi === this.groupIndex() && u.col === 'tabs') u.col = 'items';
+          if (gi === this.groupIndex() && u.col === 'tabs') u.col = this.nested() ? 'folders' : 'items';
           else { if (gi !== this.groupIndex()) { u.tab = this.firstTab(gi); u.row = 0; } u.col = 'tabs'; }
         }
         return this.current().item;
       }
       if (py > 48 && py < 48 + ROWS * 48) {
+        // In a list of folders, a click highlights a folder and a second click opens it.
+        if (this.nested() && u.col !== 'items') {
+          const first = this.firstTab(this.groupIndex()), r = Math.floor((py - 48) / 48);
+          if (r < this.currentGroup().tabs.length) {
+            if (u.col === 'folders' && first + r === u.tab) return this.press('menu-ok');
+            u.tab = first + r; u.row = 0; u.col = 'folders';
+          }
+          return this.current().item;
+        }
         const page = Math.floor(u.row / ROWS), r = page * ROWS + Math.floor((py - 48) / 48);
         const tab = this.current().tab;
         if (r < tab.items.length) {
@@ -323,18 +368,23 @@
       this._text(this._fit(g.icon.label, SIDE - 6, 19 * k, 600), SIDE / 2, y + 44 * k, 19 * k, sel ? '#fff' : '#d0d0d4', 'center', 600);
     });
     if (!tab) return;
-    const pages = Math.max(1, Math.ceil(tab.items.length / ROWS)), page = Math.floor(u.row / ROWS);
-    // Like the camera, a tab with an icon of its own shows the icon before its name; the set-up tabs don't.
-    const own = groups[gi] && groups[gi].tabs.length === 1 && groups[gi].icon.id;
+    // Under the wrench the camera first lists its folders, one per tab, titled SET UP. Inside a folder,
+    // or in any other tab, the rows are the settings.
+    const g = groups[gi], folders = this.nested() && u.col !== 'items';
+    const rows = folders ? g.tabs : tab.items, cur = folders ? u.tab - this.firstTab(gi) : u.row;
+    const pages = Math.max(1, Math.ceil(rows.length / ROWS)), page = Math.floor(cur / ROWS);
+    // Like the camera, the title has the icon in front of it.
+    const own = g && g.icon.id;
     if (own) drawIcon(x, own, X0 + 22, 24, 26, '#fff', '#0e0e0f');
-    const tx = own ? X0 + 44 : X0 + 8;
-    this._text(this._fit(tab.name, W - 70 - tx, 25, 700), tx, 24, 25, '#fff', 'left', 700);
+    const tx = own ? X0 + 44 : X0 + 8, title = folders ? g.icon.title || g.icon.name : tab.name;
+    this._text(this._fit(title, W - 70 - tx, 25, 700), tx, 24, 25, '#fff', 'left', 700);
     this._text(`${page + 1}/${pages}`, W - 16, 24, 20, '#aaa', 'right');
     x.fillStyle = '#333'; x.fillRect(X0, 46, W - X0, 1);
-    tab.items.slice(page * ROWS, page * ROWS + ROWS).forEach((it, i) => {
-      const y = 48 + i * 48, sel = page * ROWS + i === u.row;
-      if (sel) { x.fillStyle = u.col === 'items' ? ACCENT : '#2c2c30'; x.fillRect(X0, y + 2, W - X0 - 4, 44); }
-      const v = app.valueOf(it), nx = X0 + 12;
+    rows.slice(page * ROWS, page * ROWS + ROWS).forEach((it, i) => {
+      const y = 48 + i * 48, sel = page * ROWS + i === cur;
+      if (sel) { x.fillStyle = u.col === (folders ? 'folders' : 'items') ? ACCENT : '#2c2c30'; x.fillRect(X0, y + 2, W - X0 - 4, 44); }
+      // A highlighted folder shows ▶, as on the camera; a setting shows its value.
+      const v = folders ? (sel ? '▶' : '') : app.valueOf(it), nx = X0 + 12;
       let right = W - 18;
       if (v) { // the value gets whatever the name leaves free, and at least 170 px
         x.font = `600 24px ${FONT}`;
@@ -344,11 +394,14 @@
         right -= x.measureText(vs).width + 16;
       }
       this._text(this._fit(it.name, right - nx, 24, 600), nx, y + 24, 24, '#fff', 'left', 600);
-      if (app.presetMark(it.id)) { x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(X0 + 5, y + 24, 3.5, 0, 7); x.fill(); }
+      // A yellow dot marks a setting the applied preset changes, and a folder that holds one.
+      if (folders ? it.items.some(s => app.presetMark(s.id)) : app.presetMark(it.id)) { x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(X0 + 5, y + 24, 3.5, 0, 7); x.fill(); }
     });
     x.fillStyle = '#1b1b1d'; x.fillRect(SIDE, H - 34, W - SIDE, 34);
     const help = u.open ? '▲▼ choose   OK set   BACK cancel'
-      : u.col === 'tabs' ? '▲▼ pick an icon   ▶/OK go in   BACK exit' : '▲▼ move   ◀ icons   ▶/OK open   BACK exit';
+      : u.col === 'tabs' ? '▲▼ pick an icon   ▶/OK go in   BACK exit'
+      : u.col === 'folders' ? '▲▼ pick a folder   ▶/OK open   ◀ icons   BACK exit'
+      : this.nested() ? '▲▼ move   ▶/OK open   ◀/BACK folders' : '▲▼ move   ◀ icons   ▶/OK open   BACK exit';
     this._text(help, X0 + 8, H - 17, 18, '#bbb', 'left', 500);
     if (u.open) this._options(tab.items[u.row]);
   };

@@ -1,5 +1,7 @@
-// Set-up menus (USER SETTING ... SAVE DATA SETTING), NETWORK/USB SETTING and PLAY BACK MENU.
+// Set-up menus (USER SETTING ... SAVE DATA SET-UP), NETWORK/USB SETTING and PLAY BACK MENU.
 // Source: official X-T5 owner's manual, https://fujifilm-dsc.com/en/manual/x-t5/ (firmware 4.32).
+// The set-up folders are named as the camera's screen shows them (SOUND SET-UP, not the manual's heading
+// SOUND SETTING); the manual's own "To access" lines use the same names.
 window.XT5 = window.XT5 || {};
 XT5.menus = XT5.menus || {};
 
@@ -145,10 +147,10 @@ XT5.menus.setup = {
       ]
     },
 
-    // ---------------------------------------------------------------- SOUND SETTING
+    // ---------------------------------------------------------------- SOUND SET-UP
     {
       id: 'sound-setting',
-      name: 'SOUND SETTING',
+      name: 'SOUND SET-UP',
       short: 'Sound',
       what: 'How loud the camera\'s beeps and shutter sounds are, or turning them off, and the volume for playing movies back.',
       manual: 'menu_setup/sound_set-up/',
@@ -293,10 +295,10 @@ XT5.menus.setup = {
       ]
     },
 
-    // ---------------------------------------------------------------- SCREEN SETTING
+    // ---------------------------------------------------------------- SCREEN SET-UP
     {
       id: 'screen-setting',
-      name: 'SCREEN SETTING',
+      name: 'SCREEN SET-UP',
       short: 'Screen',
       what: 'What the viewfinder (EVF) and the back screen (LCD) show, and how: brightness and colour, how long a photo stays on screen after you take it, the level and framing grid, and which details are shown.',
       manual: 'menu_setup/screen_set-up/',
@@ -964,10 +966,10 @@ XT5.menus.setup = {
       ]
     },
 
-    // ---------------------------------------------------------------- SAVE DATA SETTING
+    // ---------------------------------------------------------------- SAVE DATA SET-UP
     {
       id: 'save-data-setting',
-      name: 'SAVE DATA SETTING',
+      name: 'SAVE DATA SET-UP',
       short: 'Save data',
       what: 'How files are saved: file numbers and names, what goes on each of the two card slots, folders, your copyright details and location tags.',
       manual: 'menu_setup/save_data_set-up/',
