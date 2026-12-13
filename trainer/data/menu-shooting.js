@@ -926,7 +926,7 @@ XT5.menus.shooting = {
       id: 'movie-tab',
       name: 'MOVIE SETTING',
       short: 'Movie',
-      what: 'Settings for movies you start from photo mode with a button set to MOVIE RECORDING RELEASE: frame size and rate, slow motion, where movies are saved, stabilisation and sound. Changing one here changes the same item in the movie menus, which appear with the STILL/MOVIE dial on MOVIE.',
+      what: 'Settings for movies you start from photo mode with a button set to MOVIE RECORDING RELEASE: frame size and rate, slow motion, where movies are saved, stabilisation and sound. Most are shared with the movie menus, which appear with the STILL/MOVIE dial on MOVIE: change one here and it changes there too.',
       manual: 'menu_shooting/movie_setting_still_photography/',
       items: [
         {
