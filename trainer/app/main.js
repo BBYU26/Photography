@@ -335,11 +335,16 @@
     const it = screen.click((e.clientX - r.left) / r.width * 720, (e.clientY - r.top) / r.height * 480);
     screenDirty = true; if (it) showFromScreen(it);
   });
+  // Was focus moved with the Tab key? A mouse click also leaves a button focused, but then Enter and Space
+  // should still work the camera.
+  let tabbed = false;
+  document.addEventListener('pointerdown', () => { tabbed = false; }, true);
   document.addEventListener('keydown', e => {
+    if (e.key === 'Tab') tabbed = true;
     if (!location.hash.startsWith('#camera') && location.hash) return;
     if (e.target.closest('input,textarea,select')) return;
-    // Enter and Space on a focused button, link or fold-out belong to it, not to the camera.
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button,summary,a')) return;
+    // Enter and Space belong to a card's own links and fold-outs, and to any button or link reached with Tab.
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button,summary,a') && (tabbed || e.target.closest('#card'))) return;
     const k = { ArrowUp: ['selector', 'up'], ArrowDown: ['selector', 'down'], ArrowLeft: ['selector', 'left'], ArrowRight: ['selector', 'right'], Enter: ['menu-ok'], Escape: ['disp-back'], Backspace: ['disp-back'], q: ['q'], p: ['playback'], ' ': ['shutter-button'] }[e.key];
     if (k) { e.preventDefault(); pressButton(k[0], k[1]); }
   });
