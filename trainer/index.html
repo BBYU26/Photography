@@ -67,6 +67,15 @@ nav a[aria-current=page]{color:#fff;border-color:var(--accent)}
 .card dl{margin:6px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
 .card dt{font-weight:600;font-family:"Barlow Semi Condensed",sans-serif}
 .card dd{margin:0}
+/* Menu icons in the cards: a large one beside an icon's name, a small one in an item's "where" line. */
+.card .mihead{display:flex;align-items:center;gap:12px}
+.micon{width:48px;height:48px;border-radius:8px;flex:none;display:block}
+.micon.sm{width:22px;height:22px;border-radius:4px;display:inline-block;vertical-align:-5px;margin-right:5px}
+.card details.mlist{margin:6px 0 4px}
+.card details.mlist summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:32px;display:list-item;padding:4px 0}
+.card dl.mlist{display:block;margin:4px 0 0}
+.card dl.mlist dt{margin-top:10px}
+.card dl.mlist dt .linkish{font-weight:600;text-align:left}
 .try{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .meta{color:var(--muted);font-size:15px;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 .advice{border-left:3px solid var(--gold);padding-left:10px}
@@ -234,6 +243,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <script src="data/controls.js"></script>
 <script src="data/menu-shooting.js"></script>
 <script src="data/menu-setup.js"></script>
+<script src="data/menu-icons.js"></script>
 <script src="data/lessons.js"></script>
 <script src="data/presets.js"></script>
 <script src="data/kit.js"></script>

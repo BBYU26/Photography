@@ -14,6 +14,7 @@ XT5.menus.setup = {
       id: 'user-setting',
       name: 'USER SETTING',
       short: 'User',
+      what: 'Housekeeping: formatting the card, the clock and time zone, the menu language, building your MY MENU, sensor cleaning, battery age, firmware updates and resetting the camera.',
       manual: 'menu_setup/user_setting/',
       items: [
         {
@@ -62,6 +63,15 @@ XT5.menus.setup = {
           ],
           effect: 'Only the clock stamped on photos changes.',
           start: 'Leave on HOME unless you are travelling across time zones.'
+        },
+        {
+          id: 'language',
+          name: '言語/LANG.',
+          anchor: 'lang',
+          lesson: 0,
+          what: 'Chooses the language of the menus and messages. The camera also asks for it the first time you switch on, and again if the clock was reset after the battery was out for a long time.',
+          effect: 'Only the words on screen change. Menu names in this trainer match the English setting.',
+          start: 'English, so the names match this trainer and the manual.'
         },
         {
           id: 'my-menu-setting',
@@ -140,6 +150,7 @@ XT5.menus.setup = {
       id: 'sound-setting',
       name: 'SOUND SETTING',
       short: 'Sound',
+      what: 'How loud the camera\'s beeps and shutter sounds are, or turning them off, and the volume for playing movies back.',
       manual: 'menu_setup/sound_set-up/',
       items: [
         {
@@ -287,6 +298,7 @@ XT5.menus.setup = {
       id: 'screen-setting',
       name: 'SCREEN SETTING',
       short: 'Screen',
+      what: 'What the viewfinder (EVF) and the back screen (LCD) show, and how: brightness and colour, how long a photo stays on screen after you take it, the level and framing grid, and which details are shown.',
       manual: 'menu_setup/screen_set-up/',
       items: [
         {
@@ -629,6 +641,7 @@ XT5.menus.setup = {
       id: 'button-dial-setting',
       name: 'BUTTON/DIAL SETTING',
       short: 'Button/dial',
+      what: 'What the buttons, dials, focus lever and touch screen do: what is on the Q menu, what each Fn button does, the command dials, and a lock that stops settings being changed by accident.',
       manual: 'menu_setup/button-dial_setting/',
       items: [
         {
@@ -886,6 +899,7 @@ XT5.menus.setup = {
       id: 'power-management',
       name: 'POWER MANAGEMENT',
       short: 'Power',
+      what: 'How soon the camera switches itself off when idle, whether it favours speed or battery life, and how hot it may get.',
       manual: 'menu_setup/power_management/',
       items: [
         {
@@ -955,6 +969,7 @@ XT5.menus.setup = {
       id: 'save-data-setting',
       name: 'SAVE DATA SETTING',
       short: 'Save data',
+      what: 'How files are saved: file numbers and names, what goes on each of the two card slots, folders, your copyright details and location tags.',
       manual: 'menu_setup/save_data_set-up/',
       items: [
         {
@@ -1064,6 +1079,7 @@ XT5.menus.network = {
       id: 'network-usb-setting',
       name: 'NETWORK/USB SETTING',
       short: 'Network/USB',
+      what: 'Connecting the camera to other things: your phone over Bluetooth, a Wi-Fi network, a computer over USB, and the Frame.io online service, plus airplane mode to switch all the wireless off.',
       manual: 'connections/network_usb_menu/',
       items: [
         {
@@ -1187,6 +1203,7 @@ XT5.menus.playback = {
       id: 'play-back-menu',
       name: 'PLAY BACK MENU',
       short: 'Playback',
+      what: 'Things to do with photos already on the card: develop RAW files in the camera, crop and resize, delete and protect, rate them, copy between cards and send them to your phone.',
       manual: 'playback/menu_playback/',
       items: [
         {
@@ -1388,7 +1405,7 @@ XT5.menus.playback = {
 };
 
 XT5.todo = (XT5.todo || []).concat([
-  'menu-setup: the USER SETTING language item (print: icon only, heading id "lang", "Choose a language.") is omitted because the manual gives it no text name; add it with a name chosen by the app if wanted.',
+  'menu-setup: the USER SETTING language item is named 言語/LANG. as the manual\'s picture of the USER SETTING screen shows it (the manual\'s text gives it no name). Its options (the list of languages) are not listed.',
   'menu-setup: the two ELECTRONIC SHUTTER VOLUME / ELECTRONIC SHUTTER SOUND pairs are not stills-vs-movies; the manual shows one pair for the mechanical and electronic front-curtain shutter (ids mech-shutter-*) and one for the electronic shutter (ids es-shutter-*). Both are still-photo items, so neither starts with "Movie version:".',
   'menu-setup: volume options (AF BEEP VOL. etc.) are icons in the manual; they are written here as High, Medium, Low, Mute.',
   'menu-setup: IMAGE DISP. is printed as 1.5 SEC/0.5 SEC in one row; written here as two options.',

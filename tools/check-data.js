@@ -3,7 +3,7 @@
 const path = require('path');
 const T = p => path.join(__dirname, '..', 'trainer', p);
 global.window = globalThis;
-['data/controls.js', 'data/menu-shooting.js', 'data/menu-setup.js', 'data/lessons.js', 'data/presets.js', 'data/kit.js', 'data/care.js', 'app/exposure.js', 'app/lab.js'].forEach(f => require(T(f)));
+['data/controls.js', 'data/menu-shooting.js', 'data/menu-setup.js', 'data/menu-icons.js', 'data/lessons.js', 'data/presets.js', 'data/kit.js', 'data/care.js', 'app/exposure.js', 'app/lab.js'].forEach(f => require(T(f)));
 // The lab's scenes: every app/scenes/*.js that index.html loads (registration needs no browser).
 const html = require('fs').readFileSync(T('index.html'), 'utf8');
 const sceneFiles = [...html.matchAll(/<script[^>]* src="(app\/scenes\/[a-z0-9-]+\.js)"[^>]*><\/script>/g)].map(m => m[1]);
@@ -38,6 +38,38 @@ for (const m of Object.values(X.menus)) for (const t of m.tabs) for (const it of
   if (items[it.id]) err(`duplicate menu id ${it.id}`);
   items[it.id] = it;
   if (!it.what) err(`menu ${it.id} has no "what"`);
+}
+
+// The menu's icon column (data/menu-icons.js): every tab sits under exactly one icon, every icon is drawn
+// by drawIcon in app/screen.js, and each column fits the screen's height.
+const MI = X.menuIcons;
+if (!MI) err('data/menu-icons.js: XT5.menuIcons is missing');
+else {
+  const allTabs = Object.values(X.menus).flatMap(m => m.tabs), tabIds = new Set(allTabs.map(t => t.id));
+  const iconIds = MI.icons.map(ic => ic.id), under = {};
+  const drawn = [...screenSrc.match(/function drawIcon[\s\S]*?\n  }\n/)[0].matchAll(/case '([a-z-]+)':/g)].map(m => m[1]);
+  const [, entry, top] = screenSrc.match(/const SIDE = \d+, ENTRY = (\d+), TOP = (\d+);/).map(Number);
+  const fits = Math.floor((480 - top) / entry);
+  MI.icons.forEach(ic => {
+    if (iconIds.indexOf(ic.id) !== iconIds.lastIndexOf(ic.id)) err(`menu icon ${ic.id} is listed twice`);
+    if (!ic.label || !ic.look) err(`menu icon ${ic.id} needs a label and a look`);
+    if (!drawn.includes(ic.id)) err(`menu icon ${ic.id} has no drawing in app/screen.js drawIcon`);
+    if (ic.tabs.length > 1 && (!ic.name || !ic.what || !ic.manual)) err(`menu icon ${ic.id} holds several tabs, so it needs a name, a what and a manual link`);
+    if (!Object.values(MI.columns).some(col => col.includes(ic.id))) err(`menu icon ${ic.id} is in no column`);
+    ic.tabs.forEach(t => {
+      if (!tabIds.has(t)) err(`menu icon ${ic.id} names unknown tab ${t}`);
+      if (under[t]) err(`menu tab ${t} is under two icons (${under[t]} and ${ic.id})`);
+      under[t] = ic.id;
+    });
+  });
+  Object.entries(MI.columns).forEach(([k, col]) => {
+    col.forEach(id => { if (!iconIds.includes(id)) err(`menu column ${k} names unknown icon ${id}`); });
+    if (col.length > fits) err(`menu column ${k} has ${col.length} icons; the screen fits ${fits}`);
+  });
+  allTabs.forEach(t => {
+    if (!under[t.id]) err(`menu tab ${t.id} is under no icon, so the camera screen never shows it`);
+    if (!t.what) err(`menu tab ${t.id} has no "what"`);
+  });
 }
 
 faceIds.forEach(id => { if (!controls.has(id) && !kit.has(id)) err(`3D part ${id} has no explainer`); });
