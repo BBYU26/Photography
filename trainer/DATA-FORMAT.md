@@ -90,3 +90,34 @@ Menus: `shooting` (still-photo shooting tabs), `setup` (the set-up tabs), `netwo
   check: ['Question to answer after shooting']
 }
 ```
+
+Lab links set one or more settings, joined by `&`: `lab:focal=135`, `lab:scene=sun&focus=subject&focal=135`, or `lab:all`.
+Settings: `scene` (an id from `app/scenes/*.js`), `focus` (a target id; without `scene`, the lab moves to the park in its last
+light, or another scene with that target, when the current scene lacks it), `focal` (18–135), `support` (`hand` or `tripod`),
+`ois` and `filter` (`true` or `false`), and the dial values `shutterDial`, `aperture`, `isoDial`, `compDial`.
+`tools/check-data.js` checks every value.
+
+## `data/presets.js`: `XT5.presets`
+
+Each preset has `scene: '<scene id>'`: applying the preset in the lab switches to that scene. Each preset's own scene
+names it back with `preset: '<preset id>'`, which puts the bank (C1–C7) on its tile.
+
+## `data/care.js`: `XT5.care`
+
+The Care tab. `#care/<section id>` opens it at that section, and a lesson step can link there with `show: 'care:<section id>'`.
+
+```js
+{
+  intro: 'One paragraph.',
+  sections: [ {
+    id: 'storage', title: 'Storing it', summary: 'Optional one-liner.',
+    items: [ {
+      title: 'Short heading', text: 'The advice in plain words.',
+      steps: ['Optional how-to, in order'], avoid: ['Optional things not to do'],
+      from: 'fujifilm' | 'advice',   // "fujifilm" only when a Fujifilm page says it; it must cite one
+      sources: [ { label: 'X-T5 manual: Product Care', url: 'https://…' } ],   // at least one, https
+      show: 'control:lcd'           // optional "Show it on the camera"
+    } ]
+  } ]
+}
+```

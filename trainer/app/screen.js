@@ -185,7 +185,7 @@
     if (u.disp === 1) return;
     // Focus frame where the lab is focused.
     const f = app.focusPoint ? app.focusPoint() : { x: W / 2, y: H / 2 };
-    x.strokeStyle = '#7dff8a'; x.lineWidth = 2; x.strokeRect(f.x - 26, f.y - 20, 52, 40);
+    if (f.inFrame !== false) { x.strokeStyle = '#7dff8a'; x.lineWidth = 2; x.strokeRect(f.x - 26, f.y - 20, 52, 40); }
     // Top row.
     x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(0, 0, W, 40); x.fillRect(0, H - 52, W, 52);
     x.fillStyle = '#fff'; x.fillRect(12, 6, 30, 28); this._text(r.mode, 27, 21, 24, '#000', 'center', 800);

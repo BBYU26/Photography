@@ -3,7 +3,17 @@
 const path = require('path');
 const T = p => path.join(__dirname, '..', 'trainer', p);
 global.window = globalThis;
-['data/controls.js', 'data/menu-shooting.js', 'data/menu-setup.js', 'data/lessons.js', 'data/presets.js', 'data/kit.js', 'app/exposure.js'].forEach(f => require(T(f)));
+['data/controls.js', 'data/menu-shooting.js', 'data/menu-setup.js', 'data/lessons.js', 'data/presets.js', 'data/kit.js', 'data/care.js', 'app/exposure.js', 'app/lab.js'].forEach(f => require(T(f)));
+// The lab's scenes: every app/scenes/*.js that index.html loads (registration needs no browser).
+const html = require('fs').readFileSync(T('index.html'), 'utf8');
+const sceneFiles = [...html.matchAll(/<script[^>]* src="(app\/scenes\/[a-z0-9-]+\.js)"[^>]*><\/script>/g)].map(m => m[1]);
+const sceneIds = [], sceneFileErrors = [], focusGiven = {};
+// A scene file on disk that index.html does not load would never appear in the lab.
+require('fs').readdirSync(T('app/scenes')).filter(f => f.endsWith('.js')).forEach(f => { if (!sceneFiles.includes('app/scenes/' + f)) sceneFileErrors.push(`app/scenes/${f} is not loaded by index.html`); });
+const addScene = globalThis.Lab.addScene;
+// addScene quietly falls back to the first target for a bad default focus: keep what the author wrote.
+globalThis.Lab.addScene = def => { sceneIds.push(def.id); focusGiven[def.id] = def.focus; return addScene(def); };
+sceneFiles.forEach(f => { try { require(T(f)); } catch (e) { sceneFileErrors.push(`${f}: ${e.message}`); } });
 const src = require('fs').readFileSync(T('app/model.js'), 'utf8');
 // View names come from model.js's VIEWS, so a new view can't silently drop parts from the check.
 const views = [...src.match(/const VIEWS = \{([\s\S]*?)\n  \};/)[1].matchAll(/\b([a-z]+): \[/g)].map(m => m[1]);
@@ -21,6 +31,8 @@ const warn = m => { warnings++; console.log('warn ', m); };
 
 const controls = new Set(X.controls.map(c => c.id));
 const kit = new Set(X.kit.map(k => k.id));
+const careIds = new Set(X.care ? X.care.sections.map(s => s.id) : []);
+if (X.care && careIds.size !== X.care.sections.length) err('care: two sections share an id');
 const items = {};
 for (const m of Object.values(X.menus)) for (const t of m.tabs) for (const it of t.items) {
   if (items[it.id]) err(`duplicate menu id ${it.id}`);
@@ -33,19 +45,34 @@ X.controls.forEach(c => { if (!faceIds.includes(c.id)) err(`control ${c.id} is n
 qIds.forEach(id => { if (!items[id]) err(`Q menu item ${id} not in the menus`); });
 
 badFaces.forEach(v => err(`PART_FACE names view ${v}, which VIEWS doesn't have`));
-const labKeys = ['scene', 'focal', 'focus', 'support', 'shutterDial', 'aperture', 'isoDial', 'compDial', 'filter', 'ois'];
+// One check for every "Show me" link (lesson steps and care items), so both reject the same mistakes.
+// Lab links set one or more settings: lab:focal=135, lab:scene=sun&focus=subject&focal=135, or lab:all.
+const SCN = () => globalThis.Lab.SCENES, bool = v => v === 'true' || v === 'false';
+const labVal = {
+  scene: v => SCN().some(s => s.id === v), focus: v => SCN().some(s => s.targets[v]),
+  focal: v => /^\d+$/.test(v) && +v >= 18 && +v <= 135, support: v => v === 'hand' || v === 'tripod', ois: bool, filter: bool,
+  shutterDial: v => E.SHUTTER_DIAL.includes(v), aperture: v => E.APERTURES.includes(+v), isoDial: v => E.ISO_DIAL.includes(v), compDial: v => E.COMP_DIAL.includes(v)
+};
+function checkShow(show, at) {
+  if (typeof show !== 'string') return err(`${at}: a show link must be text`);
+  const i = show.indexOf(':'), kind = show.slice(0, i), id = show.slice(i + 1);
+  if (i < 1 || !['control', 'menu', 'view', 'lab', 'kit', 'care'].includes(kind) || !id) return err(`${at}: bad show link ${show}`);
+  if (kind === 'care' && !careIds.has(id)) err(`${at}: unknown care section ${id}`);
+  if ((kind === 'control' || kind === 'kit') && !controls.has(id) && !kit.has(id)) err(`${at}: unknown control ${id}`);
+  if (kind === 'menu' && !items[id]) err(`${at}: unknown menu item ${id}`);
+  if (kind === 'view' && !views.includes(id)) err(`${at}: unknown view ${id}`);
+  if (kind === 'lab' && id !== 'all') {
+    const kv = id.split('&').map(p => p.split('='));
+    kv.forEach(([k, v]) => { if (!Object.hasOwn(labVal, k)) err(`${at}: unknown lab setting ${k}`); else if (v == null || !labVal[k](v)) err(`${at}: lab setting ${k}=${v} is not a valid value`); });
+    const sc = kv.find(p => p[0] === 'scene'), fo = kv.find(p => p[0] === 'focus');
+    if (sc && fo && labVal.scene(sc[1]) && !globalThis.Lab.scene(sc[1]).targets[fo[1]]) err(`${at}: scene ${sc[1]} has no focus target ${fo[1]}`);
+  }
+}
 X.lessons.forEach(l => {
   // Step ticks are keyed by the step's text, so two identical steps in one lesson would share a tick.
   const texts = (l.steps || []).map(s => s.text);
   texts.forEach((t, i) => { if (!t) err(`lesson ${l.n}: step ${i} has no text`); else if (texts.indexOf(t) !== i) err(`lesson ${l.n}: step ${i} repeats an earlier step's text`); });
-  (l.steps || []).forEach(s => [].concat(s.show || []).forEach(show => {
-    const [kind, id] = String(show).split(':');
-    if (!['control', 'menu', 'view', 'lab', 'kit'].includes(kind) || !id) return err(`lesson ${l.n}: bad show link ${show}`);
-    if ((kind === 'control' || kind === 'kit') && !controls.has(id) && !kit.has(id)) err(`lesson ${l.n}: unknown control ${id}`);
-    if (kind === 'menu' && !items[id]) err(`lesson ${l.n}: unknown menu item ${id}`);
-    if (kind === 'view' && !views.includes(id)) err(`lesson ${l.n}: unknown view ${id}`);
-    if (kind === 'lab' && id !== 'all' && !labKeys.includes(id.split('=')[0])) err(`lesson ${l.n}: unknown lab setting ${id}`);
-  }));
+  (l.steps || []).forEach(s => [].concat(s.show || []).forEach(show => checkShow(show, `lesson ${l.n}`)));
 });
 
 const dialValues = { 'shutter-dial': E.SHUTTER_DIAL, 'iso-dial': E.ISO_DIAL, 'exp-comp-dial': E.COMP_DIAL, 'drive-dial': ['PANO', 'ADV.', 'BKT', 'CH', 'CL', 'S', 'HDR'], 'focus-mode': ['S', 'C', 'M'], 'lens-ois-switch': ['ON', 'OFF'], 'lens-aperture-switch': ['A', 'Ring'] };
@@ -64,6 +91,59 @@ X.presets.forEach(p => {
   });
 });
 
-console.log(`${Object.keys(items).length} menu items, ${controls.size} controls, ${X.lessons.length} lessons, ${X.presets.length} presets, ${X.kit.length} kit entries`);
+// Lab scenes: unique ids, sensible layers and targets, and every preset points at a real scene.
+sceneFileErrors.forEach(m => err(`scene file ${m}`));
+const SC = globalThis.Lab.SCENES;
+sceneIds.forEach((id, i) => { if (sceneIds.indexOf(id) !== i) err(`scene id ${id} is registered twice`); });
+SC.forEach(s => {
+  const at = `scene ${s.id}`;
+  if (!s.name || typeof s.ev !== 'number') err(`${at}: needs a name and a number ev`);
+  if (!s.layers.length) err(`${at}: has no layers`);
+  const lids = s.layers.map(L => L.id);
+  s.layers.forEach(L => { if (!L.id || !(L.Z > 0) || typeof L.draw !== 'function') err(`${at}: layer ${L.id} needs an id, Z > 0 and a draw function`); if (L.target && !s.targets[L.target]) err(`${at}: layer ${L.id} targets unknown ${L.target}`); });
+  lids.forEach((id, i) => { if (lids.indexOf(id) !== i) err(`${at}: two layers called ${id}`); });
+  const T2 = Object.entries(s.targets || {});
+  if (!T2.length) err(`${at}: has no focus targets`);
+  T2.forEach(([k, t]) => {
+    if (!t.label || !Array.isArray(t.at) || t.at.length !== 3 || !(t.at[2] > 0)) return err(`${at}: target ${k} needs a label and at [X, Y, Z > 0]`);
+    if (t.at[2] < 0.45) err(`${at}: target ${k} is nearer than the lens can focus (0.45 m)`);
+    // The distance in the label is what the learner reads; it must be the distance the lab focuses at.
+    const d = /\((?:about )?([\d.]+) (m|km)\)/.exec(t.label);
+    if (d && Math.abs(+d[1] * (d[2] === 'km' ? 1000 : 1) - t.at[2]) > 0.1 * t.at[2]) err(`${at}: target ${k} says ${d[1]} ${d[2]} but focuses at ${t.at[2]} m`);
+    // Tapping the picture finds a target through a layer (same id, or the layer's target field).
+    if (!s.layers.some(L => L.id === k || L.target === k)) warn(`${at}: no layer maps to target ${k}, so tapping the picture never selects it`);
+  });
+  if (!s.targets[focusGiven[s.id]]) err(`${at}: default focus ${focusGiven[s.id]} is not a target`);
+  if (s.moving && !lids.includes(s.moving.layer)) err(`${at}: moving layer ${s.moving.layer} is not a layer`);
+  else if (s.moving && !s.layers.find(L => L.id === s.moving.layer).motion) err(`${at}: moving layer ${s.moving.layer} has no motion, so its read-out would never move`);
+  s.layers.forEach(L => { if (L.motion && !(L.motion.v > 0)) err(`${at}: layer ${L.id} has motion without a speed v`); if (L.motion && L.motion.max != null && !(L.motion.max > 0)) err(`${at}: layer ${L.id} motion max must be a positive number of metres`); });
+  if (s.preset && !X.presets.some(p => p.id === s.preset)) err(`${at}: preset ${s.preset} does not exist`);
+});
+X.presets.forEach(p => { if (p.scene && !SC.some(s => s.id === p.scene)) err(`preset ${p.id}: scene ${p.scene} does not exist`); });
+
+// Care: every item says who the advice is from and links at least one source.
+const FUJI = /^https:\/\/([a-z0-9-]+\.)*(fujifilm-x\.com|fujifilm-dsc\.com|fujifilm\.com)\//;
+const text = v => typeof v === 'string' && v.trim() !== '', texts = v => Array.isArray(v) && v.every(text);
+if (X.care && !text(X.care.intro)) err('care: needs an intro');
+(X.care ? X.care.sections : []).forEach(s => {
+  // The id goes in the address (#care/<id>), so keep it to plain lowercase words.
+  if (!/^[a-z0-9-]+$/.test(s.id || '')) err(`care section ${s.id}: id must be lowercase letters, digits and dashes`);
+  if (!text(s.title)) err(`care section ${s.id}: needs a title`);
+  if (s.summary != null && !text(s.summary)) err(`care section ${s.id}: summary must be text`);
+  if (!Array.isArray(s.items) || !s.items.length) return err(`care section ${s.id}: needs a list of items`);
+  s.items.forEach((it, i) => {
+    const at = `care ${s.id} item ${i} (${it.title || 'untitled'})`;
+    if (!text(it.title) || !text(it.text)) err(`${at}: needs a title and text`);
+    ['steps', 'avoid'].forEach(k => { if (it[k] != null && !texts(it[k])) err(`${at}: ${k} must be a list of text`); });
+    if (!['fujifilm', 'advice'].includes(it.from)) err(`${at}: "from" must be fujifilm or advice`);
+    if (!Array.isArray(it.sources) || !it.sources.length) return err(`${at}: has no source`);
+    it.sources.forEach(src => { if (!src || !text(src.label) || !/^https:\/\//.test(src.url || '')) err(`${at}: source needs a label and an https url`); });
+    if (it.from === 'fujifilm' && !it.sources.some(src => src && FUJI.test(src.url || ''))) err(`${at}: says "Fujifilm says" but cites no Fujifilm page`);
+    if (it.show != null) checkShow(it.show, at);
+  });
+});
+if (!X.care) err('data/care.js did not load');
+
+console.log(`${Object.keys(items).length} menu items, ${controls.size} controls, ${X.lessons.length} lessons, ${X.presets.length} presets, ${X.kit.length} kit entries, ${X.care ? X.care.sections.length : 0} care sections`);
 console.log(errors ? `${errors} errors, ${warnings} warnings` : `no errors, ${warnings} warnings`);
 process.exit(errors ? 1 : 0);
