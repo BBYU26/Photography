@@ -1,20 +1,14 @@
 // Effects lab: draws a stylised scene the way the X-T5 would record it with the given settings.
-// Optics use real numbers for this sensor and lens (APS-C 23.5 mm wide); the scene is drawn.
+// Optics use real numbers for this sensor and lens (APS-C 23.5 mm wide); the scenes are drawn.
+//
+// Scenes register themselves with Lab.addScene (see app/scenes/README.md). Each scene is a stack of
+// layers at known distances; the engine draws each layer on its own canvas, blurs it by its own
+// defocus, smears it by its own motion, then adds camera shake, exposure and sensor noise.
 (function () {
   'use strict';
   const E = window.Exposure;
   const W = 900, H = 600;
-  const CAM_H = 1.2;                 // camera height above the ground, metres
-  const AIM = { x: 0, y: 0.09 };     // where the lens points (the subject's face), in tan units
-
-  const SCENES = [
-    { id: 'sun', name: 'Bright sun', ev: 15, sky: ['#3d86d6', '#a8d3f7'], far: '#9db8c9', ground: '#86a35a', paving: '#c9b79a', tree: ['#3f6b2a', '#5f8f3a'], lights: false, windows: false, skin: ['#f0c4a0', '#c98e68'], jacket: ['#2f7f86', '#1c5257'], key: 1 },
-    { id: 'cloud', name: 'Overcast', ev: 12, sky: ['#8e99a3', '#c9d0d6'], far: '#a7b0b6', ground: '#7a8f5c', paving: '#b3a896', tree: ['#3c5a2e', '#4f6f3a'], lights: false, windows: false, skin: ['#e5bc9d', '#c7987a'], jacket: ['#2d6f75', '#22585d'], key: 0.6 },
-    { id: 'golden', name: 'Golden hour', ev: 10, sky: ['#e8794a', '#ffd79c'], far: '#d9a27e', ground: '#8f8a45', paving: '#d6a878', tree: ['#4f5a26', '#7c7a32'], lights: true, windows: false, skin: ['#ffc48f', '#b9714b'], jacket: ['#2f7477', '#163f42'], key: 1 },
-    { id: 'dusk', name: 'Dusk, lights on', ev: 7, sky: ['#1e2c5c', '#7a6a9c'], far: '#4b4f78', ground: '#3d4a3a', paving: '#6f6470', tree: ['#1f2d26', '#2c3d30'], lights: true, windows: true, skin: ['#e8b090', '#8f6a6a'], jacket: ['#2a5f68', '#18363d'], key: 0.5 },
-    { id: 'night', name: 'Night street', ev: 4, sky: ['#04060d', '#151b30'], far: '#1f2236', ground: '#1d2220', paving: '#3a3330', tree: ['#0f1512', '#18211b'], lights: true, windows: true, skin: ['#e8a476', '#7a5248'], jacket: ['#24525a', '#122a30'], key: 0.45 }
-  ];
-  const TARGETS = { flowers: 1.5, subject: 4, cyclist: 12, lights: 10, trees: 30, city: 300 };
+  const REG = [];
 
   // sRGB <-> linear lookup tables for the exposure and noise pass.
   const toLin = new Float32Array(256);
@@ -22,69 +16,114 @@
   const toSrgb = new Uint8ClampedArray(4097);
   for (let i = 0; i <= 4096; i++) { const l = i / 4096; toSrgb[i] = 255 * (l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055); }
 
-  function Lab(canvas) {
-    this.c = canvas; canvas.width = W; canvas.height = H;
-    this.x = canvas.getContext('2d', { willReadFrequently: true });
-    const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-    this.layers = {}; ['city', 'lights', 'trees', 'cyclist', 'subject', 'flowers'].forEach(k => { this.layers[k] = mk(); });
-    this.tmp = mk(); this.tmp2 = mk();
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  // A rig is one set of canvases at one resolution. The full rig draws on the visible canvas; the
+  // fast rig (half size) is used while a slider is being dragged, then scaled up.
+  function Rig(q, main) {
+    this.q = q; this.w = Math.round(W * q); this.h = Math.round(H * q);
+    this.main = main || mk(this.w, this.h);
+    this.x = this.main.getContext('2d', { willReadFrequently: true });
+    this.layers = {}; this.keys = {};
+    this.tmp = mk(this.w, this.h); this.tmp2 = mk(this.w, this.h);
     // Fixed noise pattern, so changing a setting doesn't make the grain flicker.
-    const n = W * H; this.nL = new Float32Array(n); this.nR = new Float32Array(n); this.nB = new Float32Array(n);
+    const n = this.w * this.h; this.nL = new Float32Array(n); this.nR = new Float32Array(n); this.nB = new Float32Array(n);
     let s = 12345; const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
     const g = () => { let u = 0; for (let i = 0; i < 4; i++) u += rnd(); return (u - 2) * 1.73; };
     for (let i = 0; i < n; i++) { this.nL[i] = g(); this.nR[i] = g(); this.nB[i] = g(); }
-    this.filterOk = 'filter' in this.x;
   }
-  Lab.SCENES = SCENES;
-  Lab.TARGETS = TARGETS;
+  Rig.prototype.layer = function (id) { return this.layers[id] || (this.layers[id] = mk(this.w, this.h)); };
 
-  // settings: { focal, n, t, iso, error, focus (key of TARGETS), scene (id), support: 'hand'|'stab'|'tripod' }
-  Lab.prototype.render = function (st) {
-    const sc = SCENES.find(s => s.id === st.scene) || SCENES[0];
-    const scale = W * st.focal / E.SENSOR_W;                // px per tan unit
-    const P = (X, Y, Z) => [W / 2 + (X / Z - AIM.x) * scale, H / 2 - ((Y - CAM_H) / Z - AIM.y) * scale];
+  function Lab(canvas) {
+    this.c = canvas; canvas.width = W; canvas.height = H;
+    this.full = new Rig(1, canvas);
+    this.fastRig = null;                       // made on first use
+    this.last = this.full;
+    this.filterOk = 'filter' in this.full.x;
+  }
+
+  // ---------- scene registry ----------
+  Lab.addScene = function (def) {
+    const sc = Object.assign({ group: 'preset', camH: 1.5, aim: { x: 0, y: 0 }, sky: ['#7fa7cf', '#cfe0ee'], ghosts: false }, def);
+    sc.layers = sc.layers.slice().sort((a, b) => b.Z - a.Z);   // far to near
+    if (!sc.targets[sc.focus]) sc.focus = Object.keys(sc.targets)[0];
+    const i = REG.findIndex(s => s.id === sc.id);
+    if (i >= 0) REG[i] = sc; else REG.push(sc);
+    return sc;
+  };
+  Lab.SCENES = REG;
+  Lab.scene = id => REG.find(s => s.id === id) || REG[0];
+  Lab.W = W; Lab.H = H;
+
+  // settings: { scene, focal, n, t, iso, error, focus (a target id of the scene), support: 'hand'|'stab'|'tripod', filter }
+  // opts.fast: draw at half size (while dragging a slider).
+  Lab.prototype.render = function (st, opts) {
+    const sc = Lab.scene(st.scene);
+    let R = this.full;
+    if (opts && opts.fast) R = this.fastRig || (this.fastRig = new Rig(0.5));
+    const q = R.q, x = R.x;
+    const scale = W * st.focal / E.SENSOR_W;                // full-size px per tan unit
+    const P = (X, Y, Z) => [W / 2 + (X / Z - sc.aim.x) * scale, H / 2 - ((Y - sc.camH) / Z - sc.aim.y) * scale];
     const S = (m, Z) => m / Z * scale;
-    const focusM = TARGETS[st.focus] || 4;
-    const blurPx = Z => E.blurDiscMm(st.focal, st.n, focusM, Z) / E.SENSOR_W * W;
-    const out = { blur: {} };
+    const tgt = sc.targets[st.focus] || sc.targets[sc.focus];
+    const focusM = tgt.at[2];
+    const disc = Z => E.blurDiscMm(st.focal, st.n, focusM, Z) / E.SENSOR_W * W;   // blur disc, full-size px
+    const horizon = P(0, sc.camH, 1e6)[1];
+    const bulbs = [];
+    const v = { P, S, W, H, horizon, disc, scale, focal: st.focal, t: st.t, sc, st, bulb: (bx, by, d) => bulbs.push([bx, by, d]) };
+    const out = { blur: {}, motion: {}, scene: sc.id };
 
-    // Sky and distant ground go straight on the main canvas.
-    const x = this.x; x.setTransform(1, 0, 0, 1, 0, 0); x.filter = 'none'; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-    const horizon = P(0, CAM_H, 1e6)[1];
-    const sky = x.createLinearGradient(0, horizon - scale * 0.5, 0, horizon);
-    sky.addColorStop(0, sc.sky[0]); sky.addColorStop(1, sc.sky[1]);
-    x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    // Backdrop: sky and distant ground, straight onto the main canvas.
+    x.setTransform(q, 0, 0, q, 0, 0); x.filter = 'none'; x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    if (sc.backdrop) sc.backdrop(x, v);
+    else {
+      const sky = x.createLinearGradient(0, horizon - scale * 0.5, 0, horizon);
+      sky.addColorStop(0, sc.sky[0]); sky.addColorStop(1, sc.sky[1]);
+      x.fillStyle = sky; x.fillRect(0, 0, W, H);
+      if (sc.ground) { x.fillStyle = sc.ground; x.fillRect(0, horizon, W, H - horizon); }
+    }
 
-    const L = this.layers;
-    const draw = (name, fn) => { const c = L[name], g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); fn(g); };
+    // Layers, far to near, each blurred by its own defocus. A layer is redrawn only when the scene or
+    // zoom changes, unless it depends on other settings (lights: its discs grow with the blur).
+    const key = `${sc.id}|${st.focal}`;
+    // Keep canvases only for this scene's layers: visiting every scene would otherwise hold ~50 of them.
+    if (R.sceneId !== sc.id) {
+      Object.keys(R.layers).forEach(id => { if (!sc.layers.some(L => L.id === id)) { delete R.layers[id]; delete R.keys[id]; } });
+      R.sceneId = sc.id;
+    }
+    sc.layers.forEach(L => {
+      const c = R.layer(L.id);
+      if (L.lights || L.dynamic || R.keys[L.id] !== key) {
+        const g = c.getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R.w, R.h); g.globalAlpha = 1; g.filter = 'none';
+        // Chrome can keep showing a canvas's old picture when nothing is drawn after a clear (a layer
+        // that is off-frame at this zoom). Touching one pixel makes the clear stick.
+        g.fillStyle = 'rgba(0,0,0,0.004)'; g.fillRect(0, 0, 1, 1); g.clearRect(0, 0, 1, 1);
+        g.save(); g.setTransform(q, 0, 0, q, 0, 0);
+        L.draw(g, v);
+        g.restore();                             // no line caps or fills carried into the next redraw
+        R.keys[L.id] = (L.lights || L.dynamic) ? null : key;
+      }
+      const b = disc(L.Z); out.blur[L.id] = b;
+      let src = c;
+      // Full-size px moved while the shutter is open. Back-and-forth motion (a swaying flower, a waving
+      // hand, water pouring over the same ledge) covers at most `max` metres however long it stays open.
+      const m = L.motion ? Math.min(L.motion.v * st.t, L.motion.max || Infinity) / L.Z * scale : 0;
+      if (L.motion) out.motion[L.id] = m;
+      if (m > 0.6) src = this._smear(R, src, m * q, L.motion.angle || 0);
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      const sigma = b / 2.4 * q;
+      if (!L.lights && sigma > 0.35 && this.filterOk) {
+        const pad = Math.min(240, Math.ceil(sigma * 2.5)), pc = this._padded(R, src, pad);
+        x.filter = `blur(${sigma.toFixed(2)}px)`; x.drawImage(pc, 0, 0, R.w + 2 * pad, R.h + 2 * pad, -pad, -pad, R.w + 2 * pad, R.h + 2 * pad); x.filter = 'none';
+      } else x.drawImage(src, 0, 0);
+    });
 
-    draw('city', g => this._city(g, P, S, sc, horizon));
-    draw('trees', g => this._trees(g, P, S, sc));
-    draw('lights', g => this._lights(g, P, S, sc, blurPx(10), st));
-    draw('cyclist', g => this._cyclist(g, P, S, sc));
-    draw('subject', g => this._subject(g, P, S, sc));
-    draw('flowers', g => this._flowers(g, P, S, sc));
-
-    // Composite far to near, each blurred by its own defocus.
-    const put = (name, Z, motionPx) => {
-      const b = blurPx(Z); out.blur[name] = b;
-      const sigma = b / 2.4;
-      let src = L[name];
-      if (motionPx > 0.6) src = this._smear(src, motionPx, 0);
-      if (name === 'lights') { x.drawImage(src, 0, 0); return; } // already drawn as discs
-      if (sigma > 0.35 && this.filterOk) { x.filter = `blur(${sigma.toFixed(2)}px)`; x.drawImage(src, 0, 0); x.filter = 'none'; }
-      else x.drawImage(src, 0, 0);
-    };
-    put('city', 300); put('trees', 30); put('lights', 10);
-    // Cyclist rides across at about 5 m/s, 12 m away.
-    const motion = (5 / 12) * st.t * scale; out.motion = motion;
-    put('cyclist', 12, motion); put('subject', 4); put('flowers', 1.5);
-
-    // A UV filter reflects bright lights back off the sensor: faint ghosts mirrored through
-    // the centre of the frame. Only visible when lit bulbs are in a dark scene.
-    if (st.filter && sc.lights && (sc.id === 'dusk' || sc.id === 'night') && this._bulbs) {
-      x.globalCompositeOperation = 'screen';
-      this._bulbs.forEach(([bx, by, d]) => {
+    // A UV filter reflects bright lights back off the sensor: faint ghosts mirrored through the
+    // centre of the frame. Only scenes with lit bulbs in the dark show it.
+    if (st.filter && sc.ghosts && bulbs.length) {
+      x.setTransform(q, 0, 0, q, 0, 0); x.globalCompositeOperation = 'screen';
+      bulbs.forEach(([bx, by, d]) => {
         const gx = W - bx, gy = H - by, r = Math.max(3, d * 0.7);
         const g = x.createRadialGradient(gx, gy, 0, gx, gy, r);
         g.addColorStop(0, 'rgba(160,255,200,0.30)'); g.addColorStop(1, 'rgba(160,255,200,0)');
@@ -96,34 +135,69 @@
     // Camera shake: hand tremor of about 0.03 rad/s, cut 5 stops by stabilisation (the lens's rating).
     const rate = st.support === 'tripod' ? 0 : st.support === 'stab' ? 0.03 / 32 : 0.03;
     const shake = st.focal * rate * st.t / E.SENSOR_W * W; out.shake = shake;
-    if (shake > 0.6) { const sm = this._smear(this.c, shake, 0.6); x.globalCompositeOperation = 'copy'; x.drawImage(sm, 0, 0); x.globalCompositeOperation = 'source-over'; }
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    // The frame is smeared with its edges stretched outwards (as the blur does), so the result is
+    // solid to the border. Past ~40 % of the frame a shake is all mush, so the length stops there.
+    if (shake > 0.6) {
+      const len = Math.min(shake, W * 0.4) * q, pad = Math.ceil(len / 2) + 2;
+      const sm = this._smear(R, this._padded(R, R.main, pad), len, 0.6, R.w + 2 * pad, R.h + 2 * pad);
+      x.globalCompositeOperation = 'copy'; x.drawImage(sm, pad, pad, R.w, R.h, 0, 0, R.w, R.h); x.globalCompositeOperation = 'source-over';
+    }
 
-    this._develop(st.error, st.iso);
+    this._develop(R, st.error, st.iso);
+    if (R !== this.full) { const fx = this.full.x; fx.setTransform(1, 0, 0, 1, 0, 0); fx.globalCompositeOperation = 'copy'; fx.drawImage(R.main, 0, 0, W, H); fx.globalCompositeOperation = 'source-over'; }
+    this.last = R;
     out.dof = E.depthOfField(st.focal, st.n, focusM);
-    out.focusM = focusM;
+    out.focusM = focusM; out.focusLabel = tgt.label;
+    // Background blur, measured where the read-out says: at the farthest focus target.
+    out.far = disc(Math.max(...Object.values(sc.targets).map(t => t.at[2])));
     return out;
   };
 
-  // Directional blur: average several shifted copies (additive, so edges stay soft).
-  Lab.prototype._smear = function (src, len, angle) {
-    const k = Math.min(24, Math.max(4, Math.ceil(len / 1.5)));
-    const t = src === this.c ? this.tmp2 : this.tmp;
-    const g = t.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over';
-    g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 / k;
-    for (let i = 0; i < k; i++) {
-      const d = (i / (k - 1) - 0.5) * len;
-      g.drawImage(src, d * Math.cos(angle), d * Math.sin(angle));
+  // Directional blur of length len: average the picture with itself shifted by half the remaining
+  // length, again and again (len/2, len/4, ... down to a pixel). n passes give 2^n evenly spaced
+  // copies, so even a long smear is a smooth streak; averaging two at a time keeps 8-bit rounding to
+  // about one level, and transparent parts average in too, so a moving thing turns see-through.
+  // w × h is the part of src to smear (the frame, or a padded copy of it); only that part is read,
+  // and the two work canvases grow to fit.
+  Lab.prototype._smear = function (R, src, len, angle, w = R.w, h = R.h) {
+    const cx = Math.cos(angle), cy = Math.sin(angle);
+    const bufs = [R.tmp, R.tmp2].map((b, i) => b.width >= w && b.height >= h ? b : (R[i ? 'tmp2' : 'tmp'] = mk(Math.max(w, b.width), Math.max(h, b.height))));
+    let from = src, k = 0;
+    for (let s = len / 2; ; s /= 2) {
+      const to = bufs[k++ % 2], g = to.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, to.width, to.height);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.5;
+      g.drawImage(from, 0, 0, w, h, -s / 2 * cx, -s / 2 * cy, w, h); g.drawImage(from, 0, 0, w, h, s / 2 * cx, s / 2 * cy, w, h);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      from = to;
+      if (s <= 1) return from;
     }
-    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    return t;
+  };
+
+  // A copy of a layer with its edge rows and columns stretched out into a margin, so blurring it
+  // keeps a layer that fills the frame solid to the border instead of fading into what is behind.
+  Lab.prototype._padded = function (R, src, pad) {
+    const w = R.w, h = R.h, PW = w + 2 * pad, PH = h + 2 * pad;
+    let c = R.pad;
+    if (!c || c.width < PW || c.height < PH) c = R.pad = mk(Math.max(PW, c ? c.width : 0), Math.max(PH, c ? c.height : 0));
+    const g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none'; g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, PW, PH);
+    g.drawImage(src, pad, pad);
+    g.drawImage(src, 0, 0, 1, h, 0, pad, pad, h); g.drawImage(src, w - 1, 0, 1, h, pad + w, pad, pad, h);
+    g.drawImage(src, 0, 0, w, 1, pad, 0, w, pad); g.drawImage(src, 0, h - 1, w, 1, pad, pad + h, w, pad);
+    g.drawImage(src, 0, 0, 1, 1, 0, 0, pad, pad); g.drawImage(src, w - 1, 0, 1, 1, pad + w, 0, pad, pad);
+    g.drawImage(src, 0, h - 1, 1, 1, 0, pad + h, pad, pad); g.drawImage(src, w - 1, h - 1, 1, 1, pad + w, pad + h, pad, pad);
+    return c;
   };
 
   // Brightness (exposure error in stops, in linear light) and sensor noise for the ISO.
-  Lab.prototype._develop = function (errorStops, iso) {
-    const x = this.x, img = x.getImageData(0, 0, W, H), d = img.data;
+  Lab.prototype._develop = function (R, errorStops, iso) {
+    const x = R.x, img = x.getImageData(0, 0, R.w, R.h), d = img.data;
     const k = Math.pow(2, Math.max(-8, Math.min(8, errorStops)));
     const amp = 0.0055 * Math.sqrt(iso / 125);
-    const nL = this.nL, nR = this.nR, nB = this.nB;
+    const nL = R.nL, nR = R.nR, nB = R.nB;
     for (let i = 0, p = 0; i < d.length; i += 4, p++) {
       let r = toLin[d[i]] * k, gg = toLin[d[i + 1]] * k, b = toLin[d[i + 2]] * k;
       const lum = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
@@ -137,156 +211,33 @@
     x.putImageData(img, 0, 0);
   };
 
-  // Where a focus target sits on the canvas at a focal length (for the focus frame).
-  Lab.prototype.targetPoint = function (focus, focal) {
-    const pts = { flowers: [-0.7, 1.0, 1.5], subject: [0, 1.62, 4], cyclist: [-3.1, 1.1, 12], lights: [0, 2.7, 10], trees: [-2.5, 6, 30], city: [-60, 30, 300] };
-    const [X, Y, Z] = pts[focus] || pts.subject, scale = W * focal / E.SENSOR_W;
-    const px = W / 2 + (X / Z - AIM.x) * scale, py = H / 2 - ((Y - CAM_H) / Z - AIM.y) * scale;
-    return { x: Math.max(30, Math.min(W - 30, px)), y: Math.max(30, Math.min(H - 60, py)) };
+  // Where a focus target sits on the canvas at a focal length (for the focus frame). inFrame is false
+  // when zooming in has pushed it out of the picture (near things at the edges do that at 135 mm).
+  Lab.prototype.targetPoint = function (focus, focal, sceneId) {
+    const sc = Lab.scene(sceneId), t = sc.targets[focus] || sc.targets[sc.focus];
+    const [X, Y, Z] = t.at, scale = W * focal / E.SENSOR_W;
+    const px = W / 2 + (X / Z - sc.aim.x) * scale, py = H / 2 - ((Y - sc.camH) / Z - sc.aim.y) * scale;
+    return { x: Math.max(30, Math.min(W - 30, px)), y: Math.max(30, Math.min(H - 60, py)), inFrame: px >= 0 && px <= W && py >= 0 && py <= H };
   };
 
-  // Which part of the scene is at a canvas point (for tap-to-focus).
-  Lab.prototype.hit = function (px, py) {
-    for (const k of ['flowers', 'subject', 'cyclist', 'lights', 'trees', 'city']) {
-      const a = this.layers[k].getContext('2d').getImageData(px | 0, py | 0, 1, 1).data[3];
-      if (a > 40) return k;
+  // Which focus target is at a canvas point (tap to focus). Layers map to targets by id, or by
+  // their `target` field; the nearest drawn layer wins.
+  Lab.prototype.hit = function (px, py, sceneId) {
+    const sc = Lab.scene(sceneId), R = this.last;
+    for (let i = sc.layers.length - 1; i >= 0; i--) {
+      const L = sc.layers[i], t = L.target || (sc.targets[L.id] ? L.id : null);
+      if (!t || !R.layers[L.id]) continue;
+      const a = R.layers[L.id].getContext('2d').getImageData((px * R.q) | 0, (py * R.q) | 0, 1, 1).data[3];
+      if (a > 40) return t;
     }
-    return 'city';
+    return null;
   };
 
-  // ---------- scene drawing (metres at depth Z, light from the left) ----------
-  Lab.prototype._city = function (g, P, S, sc, horizon) {
-    const Z = 300;
-    g.fillStyle = sc.ground; g.fillRect(0, horizon, W, H - horizon);
-    const heights = [22, 38, 30, 55, 26, 44, 62, 34, 28, 48, 36, 24, 52, 30, 40];
-    heights.forEach((h, i) => {
-      const xm = -210 + i * 30, w = 24 + (i % 3) * 4;
-      const [x0, y0] = P(xm, h, Z), [x1, y1] = P(xm + w, 0, Z);
-      g.fillStyle = sc.far; g.fillRect(x0, y0, x1 - x0, y1 - y0);
-      g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(x0 + (x1 - x0) * 0.7, y0, (x1 - x0) * 0.3, y1 - y0);
-      if (sc.windows) {
-        g.fillStyle = '#ffd98a';
-        for (let fy = 4; fy < h - 3; fy += 4) for (let fx = 3; fx < w - 2; fx += 5) {
-          if ((i * 7 + fy * 3 + fx) % 5 > 1) continue;
-          const [wx, wy] = P(xm + fx, fy + 1.6, Z); g.fillRect(wx, wy, Math.max(1, S(1.6, Z)), Math.max(1, S(1.2, Z)));
-        }
-      }
-    });
-  };
-
-  Lab.prototype._trees = function (g, P, S, sc) {
-    const Z = 30;
-    // Lawn and terrace edge between the trees and the subject.
-    const [, gy] = P(0, 0, Z);
-    g.fillStyle = sc.ground; g.fillRect(0, gy, W, H - gy);
-    const trees = [[-16, 7, 4.2], [-9, 9, 5], [-2.5, 8, 4.4], [5, 10, 5.4], [12, 7.5, 4.6], [19, 9, 5], [-23, 8.5, 4.8]];
-    trees.forEach(([xm, h, r]) => {
-      const [tx, ty] = P(xm, 0, Z), [, top] = P(xm, h - r, Z);
-      g.fillStyle = '#3a2a1e'; g.fillRect(tx - S(0.25, Z), top, S(0.5, Z), ty - top);
-      const [cx, cy] = P(xm, h - r * 0.6, Z), rr = S(r, Z);
-      g.fillStyle = sc.tree[0]; g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill();
-      g.fillStyle = sc.tree[1]; g.beginPath(); g.arc(cx - rr * 0.3, cy - rr * 0.25, rr * 0.62, 0, 7); g.fill();
-    });
-    // Terrace paving from 30 m in to the bottom of the frame.
-    const [, py] = P(0, 0, 14);
-    const grd = g.createLinearGradient(0, py, 0, H); grd.addColorStop(0, sc.paving); grd.addColorStop(1, shade(sc.paving, -0.25));
-    g.fillStyle = grd; g.fillRect(0, py, W, H - py);
-  };
-
-  // String lights over the terrace: small bulbs that turn into discs (bokeh) when out of focus.
-  Lab.prototype._lights = function (g, P, S, sc, discPx, st) {
-    const Z = 10;
-    const wire = (i) => { const u = i / 30; const xm = -7 + u * 14; const sag = 0.55 * (1 - (2 * u - 1) ** 2); return [xm, 3.1 - sag]; };
-    g.strokeStyle = 'rgba(20,20,20,0.8)'; g.lineWidth = Math.max(1, S(0.012, Z));
-    g.beginPath(); for (let i = 0; i <= 30; i++) { const [xm, ym] = wire(i); const [px, py] = P(xm, ym, Z); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
-    const bulb = Math.max(2, S(0.05, Z));
-    const d = Math.max(bulb, discPx);
-    this._bulbs = [];
-    for (let i = 1; i < 30; i += 2) {
-      const [xm, ym] = wire(i); const [px, py] = P(xm, ym - 0.08, Z);
-      this._bulbs.push([px, py, d]);
-      if (!sc.lights) { g.fillStyle = '#d8d2c2'; g.beginPath(); g.arc(px, py, bulb / 2, 0, 7); g.fill(); continue; }
-      const a = Math.min(1, Math.max(0.28, (bulb / d) ** 2 * 3));
-      g.fillStyle = `rgba(255,214,140,${a})`; g.beginPath(); g.arc(px, py, d / 2, 0, 7); g.fill();
-      if (d > 6) { g.strokeStyle = `rgba(255,236,190,${a * 0.8})`; g.lineWidth = Math.max(1, d * 0.06); g.stroke(); }
-    }
-    void st;
-  };
-
-  Lab.prototype._cyclist = function (g, P, S, sc) {
-    const Z = 12, xm = -3.2;
-    const wheel = (wx) => { const [cx, cy] = P(wx, 0.34, Z); g.lineWidth = Math.max(1.2, S(0.04, Z)); g.strokeStyle = '#151515'; g.beginPath(); g.arc(cx, cy, S(0.34, Z), 0, 7); g.stroke(); };
-    wheel(xm - 0.52); wheel(xm + 0.52);
-    const pt = (a, b) => P(xm + a, b, Z);
-    g.strokeStyle = '#b8b8b8'; g.lineWidth = Math.max(1.2, S(0.035, Z)); g.beginPath();
-    [[-0.52, 0.34], [-0.05, 0.36], [0.3, 0.86], [-0.2, 0.86], [-0.05, 0.36]].forEach(([a, b], i) => { const [px, py] = pt(a, b); i ? g.lineTo(px, py) : g.moveTo(px, py); });
-    const [hx, hy] = pt(0.52, 0.34), [sx, sy] = pt(0.38, 0.95); g.moveTo(hx, hy); g.lineTo(sx, sy); g.stroke();
-    // Rider in a red jacket.
-    g.fillStyle = '#c63a2b';
-    g.beginPath(); const a1 = pt(-0.25, 0.95), a2 = pt(0.25, 1.55), a3 = pt(0.42, 1.45), a4 = pt(-0.05, 0.9);
-    g.moveTo(...a1); g.lineTo(...a2); g.lineTo(...a3); g.lineTo(...a4); g.closePath(); g.fill();
-    g.strokeStyle = '#c63a2b'; g.lineWidth = Math.max(1.5, S(0.09, Z)); g.beginPath(); g.moveTo(...pt(0.2, 1.45)); g.lineTo(...pt(0.38, 0.97)); g.stroke();
-    g.strokeStyle = '#222'; g.beginPath(); g.moveTo(...pt(-0.15, 0.92)); g.lineTo(...pt(0.0, 0.55)); g.lineTo(...pt(-0.05, 0.36)); g.stroke();
-    const [hdx, hdy] = pt(0.33, 1.68); g.fillStyle = sc.skin[1]; g.beginPath(); g.arc(hdx, hdy, S(0.12, Z), 0, 7); g.fill();
-    g.fillStyle = '#e8e8e8'; g.beginPath(); g.arc(hdx, hdy - S(0.04, Z), S(0.13, Z), Math.PI, 0); g.fill();
-  };
-
-  Lab.prototype._subject = function (g, P, S, sc) {
-    const Z = 4;
-    const p = (a, b) => P(a, b, Z), s = m => S(m, Z);
-    // Shadow on the ground.
-    const [fx, fy] = p(0.25, 0); g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(fx, fy, s(0.5), s(0.08), 0, 0, 7); g.fill();
-    // Legs.
-    g.fillStyle = '#2b2f3a';
-    const leg = (x0) => { g.beginPath(); g.moveTo(...p(x0 - 0.09, 0.95)); g.lineTo(...p(x0 + 0.09, 0.95)); g.lineTo(...p(x0 + 0.07, 0.02)); g.lineTo(...p(x0 - 0.07, 0.02)); g.fill(); };
-    leg(-0.1); leg(0.1);
-    // Jacket: lit left side, shaded right.
-    const torso = () => { g.beginPath(); g.moveTo(...p(-0.23, 1.45)); g.quadraticCurveTo(...p(0, 1.5), ...p(0.23, 1.45)); g.lineTo(...p(0.2, 0.88)); g.lineTo(...p(-0.2, 0.88)); g.closePath(); };
-    g.fillStyle = sc.jacket[0]; torso(); g.fill();
-    g.save(); torso(); g.clip(); g.fillStyle = sc.jacket[1]; g.fillRect(p(0.04, 0)[0], p(0, 1.6)[1], s(0.5), s(1)); g.restore();
-    // Arms.
-    g.strokeStyle = sc.jacket[1]; g.lineCap = 'round'; g.lineWidth = s(0.1);
-    g.beginPath(); g.moveTo(...p(0.2, 1.4)); g.lineTo(...p(0.27, 0.95)); g.stroke();
-    g.strokeStyle = sc.jacket[0]; g.beginPath(); g.moveTo(...p(-0.2, 1.4)); g.lineTo(...p(-0.27, 0.95)); g.stroke();
-    // Scarf.
-    g.fillStyle = '#e0b43c'; g.beginPath(); g.ellipse(...p(0, 1.47), s(0.12), s(0.045), 0, 0, 7); g.fill();
-    // Neck and head.
-    g.fillStyle = sc.skin[1]; g.fillRect(p(-0.045, 0)[0], p(0, 1.56)[1], s(0.09), s(0.1));
-    const [hx, hy] = p(0, 1.64);
-    g.fillStyle = sc.skin[0]; g.beginPath(); g.ellipse(hx, hy, s(0.085), s(0.11), 0, 0, 7); g.fill();
-    g.save(); g.beginPath(); g.ellipse(hx, hy, s(0.085), s(0.11), 0, 0, 7); g.clip();
-    g.fillStyle = sc.skin[1]; g.fillRect(hx + s(0.02), hy - s(0.12), s(0.1), s(0.24)); g.restore();
-    // Hair, eyes, mouth.
-    g.fillStyle = '#2a1d16'; g.beginPath(); g.ellipse(hx, hy - s(0.05), s(0.095), s(0.075), 0, Math.PI, 0); g.fill();
-    g.beginPath(); g.ellipse(hx + s(0.07), hy, s(0.03), s(0.09), 0, 0, 7); g.fill();
-    g.fillStyle = '#1b1411';
-    [-0.032, 0.03].forEach(e => { g.beginPath(); g.arc(hx + s(e), hy - s(0.005), Math.max(0.8, s(0.011)), 0, 7); g.fill(); });
-    g.strokeStyle = '#8a4a3c'; g.lineWidth = Math.max(0.8, s(0.008)); g.beginPath(); g.arc(hx, hy + s(0.035), s(0.025), 0.2, Math.PI - 0.2); g.stroke();
-  };
-
-  Lab.prototype._flowers = function (g, P, S, sc) {
-    const Z = 1.5;
-    const p = (a, b) => P(a, b, Z), s = m => S(m, Z);
-    const [x0, y0] = p(-1.25, 0.82), [x1, y1] = p(-0.25, 0);
-    g.fillStyle = '#8a5a3a'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
-    g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x0 + (x1 - x0) * 0.75, y0, (x1 - x0) * 0.25, y1 - y0);
-    g.fillStyle = '#6e4630'; g.fillRect(x0, y0, x1 - x0, s(0.04));
-    const cols = ['#f2c230', '#e8608a', '#f6efe4', '#f2c230', '#e85a4f'];
-    for (let i = 0; i < 9; i++) {
-      const fx = -1.18 + i * 0.11, fh = 0.95 + ((i * 37) % 10) / 60;
-      g.strokeStyle = '#4c7a2e'; g.lineWidth = Math.max(1, s(0.008)); g.beginPath(); g.moveTo(...p(fx, 0.82)); g.lineTo(...p(fx + 0.01, fh)); g.stroke();
-      g.fillStyle = '#5c8f34'; g.beginPath(); g.ellipse(...p(fx + 0.03, 0.88), s(0.035), s(0.012), -0.5, 0, 7); g.fill();
-      const [cx, cy] = p(fx + 0.01, fh);
-      g.fillStyle = cols[i % cols.length];
-      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.beginPath(); g.ellipse(cx + Math.cos(a) * s(0.018), cy + Math.sin(a) * s(0.018), s(0.016), s(0.009), a, 0, 7); g.fill(); }
-      g.fillStyle = '#7a4a12'; g.beginPath(); g.arc(cx, cy, s(0.011), 0, 7); g.fill();
-    }
-  };
-
-  function shade(hex, amt) {
+  // Helpers for scene authors.
+  Lab.shade = function (hex, amt) {
     const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * (1 + amt))));
     return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
-  }
+  };
 
   window.Lab = Lab;
 })();

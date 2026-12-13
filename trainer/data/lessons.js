@@ -1,6 +1,7 @@
 window.XT5 = window.XT5 || {};
-// Lessons. Each "show" opens the trainer on that thing: control:<id>, menu:<id>, view:<side>,
-// lab:<setting>=<value> (or lab:all). Lessons 3 onwards are written after the debrief of the one before.
+// Lessons. Each "show" opens the trainer on that thing: control:<id>, menu:<id>, view:<side>, care:<section>,
+// lab:<setting>=<value>[&<setting>=<value>…] (or lab:all; see DATA-FORMAT.md). Lessons 3 onwards are written
+// after the debrief of the one before.
 XT5.lessons = [
   {
     n: 0, title: 'Day one',
@@ -16,7 +17,8 @@ XT5.lessons = [
       { text: 'Choose how RAW files are packed. LOSSLESS COMPRESSED keeps every detail in a smaller file (advice).', show: 'menu:raw-recording' },
       { text: 'Turn the diopter knob until the viewfinder text looks sharp to your eye. Pull it up to turn it, push it down to lock.', show: 'control:diopter' },
       { text: 'Check the firmware: switch on while holding DISP/BACK. You are on 4.32; the manual this trainer uses was written for 4.30.', show: 'control:disp-back' },
-      { text: 'Screw the UV filter on the lens and fit the hood. See the Kit tab for what the filter does and when to take it off.', show: 'control:uv-filter' }
+      { text: 'Screw the UV filter on the lens and fit the hood. See the Kit tab for what the filter does and when to take it off.', show: 'control:uv-filter' },
+      { text: 'Read the Care tab once: where to keep the camera, which way up, how to clean the screen, lens and viewfinder, and what the weather sealing does and does not cover.', show: 'care:storage' }
     ],
     assignment: [
       'Put every dial on A: shutter speed dial on A, the lens aperture switch on A, ISO dial on A. The screen shows P: the camera decides everything, like your phone.',
@@ -60,10 +62,10 @@ XT5.lessons = [
       { text: 'Three things set how bright a photo is: how wide the lens opens (aperture), how long the shutter stays open (shutter speed), and how much the sensor boosts the signal (ISO). Each "stop" doubles or halves the light. Open the effects lab and try each one.', show: 'lab:all' },
       { text: 'The "A" rule. Aperture switch and shutter speed dial both on A: P mode. Only the aperture set by you: A mode. Only the shutter speed: S mode. Both: M. Turn the dials here and watch the letter in the top left of the screen.', show: 'control:shutter-dial' },
       { text: 'On this lens the ring does nothing until you slide the aperture mode switch from A to the ring symbol.', show: 'control:lens-aperture-switch' },
-      { text: 'Aperture controls background blur. In the lab, focus on the person, zoom to 135 mm and compare f/5.6 with f/16.', show: 'lab:focal=135' },
+      { text: 'Aperture controls background blur. In the lab, focus on the person, zoom to 135 mm and compare f/5.6 with f/16.', show: 'lab:scene=sun&focus=subject&focal=135' },
       { text: 'Zooming in narrows the widest aperture: f/3.5 at 18 mm, about f/5.6 at 135 mm. The camera simply uses the widest it can.', show: 'control:lens-zoom-ring' },
       { text: 'Shutter speed freezes or smears movement. In the lab, focus on the cyclist and try 1/1000, 1/125 and 1/15.', show: 'lab:focus=cyclist' },
-      { text: 'Slow speeds also blur the whole frame from your own hand shake. Turn OIS off in the lab at 135 mm and 1/30 to see it, then on again.', show: 'lab:support=hand' },
+      { text: 'Slow speeds also blur the whole frame from your own hand shake. Turn OIS off in the lab at 135 mm and 1/30 to see it, then on again.', show: 'lab:support=hand&focal=135&shutterDial=30' },
       { text: 'ISO: A lets the camera choose (AUTO1, 2 or 3 set the limits); a number fixes it. Higher is brighter but grainier. Try ISO 12800 in the lab at night.', show: 'control:iso-dial' },
       { text: 'The ISO and shutter speed dials lock. Press the button on top to free them, press again to lock.', show: 'control:dial-lock' },
       { text: 'The rear command dial: in P it shifts between equal exposures (program shift); in S and M it fine-tunes the shutter speed in 1/3 steps.', show: 'control:rear-dial' },

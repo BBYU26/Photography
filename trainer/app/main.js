@@ -44,7 +44,7 @@
       app.shots.push({ img: c, mode: r.mode, shutter: r.shutterLabel, n: r.n, iso: r.iso, focal: st.focal, comp: r.comp });
       if (app.shots.length > 24) app.shots.shift();
     },
-    recentre: () => { st.focus = 'subject'; changed(); },
+    recentre: () => { st.focus = window.Lab.scene(st.scene).focus; changed(); },
     // VIEW MODE: the button steps through the modes of VIEW MODE SETTING (stored as that menu value).
     // Playback has its own, shorter list (EYE SENSOR, LCD ONLY, EVF ONLY), kept apart from shooting.
     viewMode: () => screen.ui.mode === 'play' ? st.playViewMode : shootViewMode(),
@@ -52,7 +52,7 @@
       if (screen.ui.mode === 'play') { const i = PLAY_VIEW_MODES.indexOf(st.playViewMode); st.playViewMode = PLAY_VIEW_MODES[(i + 1) % PLAY_VIEW_MODES.length]; changed(); return; }
       const m = viewModes(), i = m.indexOf(shootViewMode()); app.setValue('view-mode-setting', m[(i + 1) % m.length]);
     },
-    focusPoint: () => { const p = lab.targetPoint(st.focus, st.focal); return { x: p.x * 0.8, y: p.y * 0.8 }; }
+    focusPoint: () => { const p = lab.targetPoint(st.focus, st.focal, st.scene); return { x: p.x * 0.8, y: p.y * 0.8, inFrame: p.inFrame }; }
   };
 
   // ---------- engines ----------
@@ -72,13 +72,13 @@
   let dirty = true, screenDirty = true, labOut = null;
   function changed() { dirty = true; save(); }
   function solve() {
-    const r = E.solve({ ...st, sceneEV: (window.Lab.SCENES.find(s => s.id === st.scene) || {}).ev || 15 });
+    const r = E.solve({ ...st, sceneEV: window.Lab.scene(st.scene).ev });
     app.solved = r; return r;
   }
   function tick() {
     if (dirty) {
-      dirty = false; const r = solve();
-      labOut = lab.render({ focal: st.focal, n: r.n, t: r.t, iso: r.iso, error: r.error, focus: st.focus, scene: st.scene, support: st.support === 'tripod' ? 'tripod' : st.ois ? 'stab' : 'hand', filter: st.filter && st.lensOn });
+      dirty = false; sceneNow(); const r = solve();
+      labOut = lab.render({ focal: st.focal, n: r.n, t: r.t, iso: r.iso, error: r.error, focus: st.focus, scene: st.scene, support: st.support === 'tripod' ? 'tripod' : st.ois ? 'stab' : 'hand', filter: st.filter && st.lensOn }, { fast: labDrag });
       syncModel(); renderLabSide(); screenDirty = true;
     }
     const now = performance.now();
@@ -299,35 +299,123 @@
   });
 
   // ---------- effects lab ----------
-  const SCENES = window.Lab.SCENES;
-  const TARGET_NAMES = { flowers: 'Flowers (1.5 m)', subject: 'Person (4 m)', lights: 'String lights (10 m)', cyclist: 'Cyclist (12 m)', trees: 'Trees (30 m)', city: 'Skyline (far)' };
-  const chips = (key, list, cur, label) => `<div class="row">${list.map(v => { const [val, txt, dis] = Array.isArray(v) ? v : [v, v]; return `<button class="chip small" data-k="${key}" data-v="${esc(val)}" aria-pressed="${String(val) === String(cur)}"${dis ? ' disabled' : ''}>${esc(txt)}</button>`; }).join('')}</div>${label ? `<p class="note">${label}</p>` : ''}`;
+  // The side panel is built once (and again only when the scene changes) and then updated in place,
+  // so a slider is never replaced while it is being dragged. While a slider is held the picture is
+  // drawn at half size; letting go draws it sharp.
+  const LabEng = window.Lab;
+  const chips = (key, list, cur) => `<div class="row">${list.map(v => { const [val, txt] = Array.isArray(v) ? v : [v, v]; return `<button class="chip small" data-k="${key}" data-v="${esc(val)}" aria-pressed="${String(val) === String(cur)}">${esc(txt)}</button>`; }).join('')}</div>`;
   const MODE_TEXT = { P: 'Program: the camera picks both aperture and shutter speed.', A: 'Aperture priority: you set the aperture, the camera picks the shutter speed.', S: 'Shutter priority: you set the shutter speed, the camera picks the aperture.', M: 'Manual: you set both; the scale shows how bright the result will be.' };
-  function renderLabSide() {
-    const r = app.solved, wide = E.maxAperture(st.focal);
-    $('#modeline').innerHTML = `<b>${r.mode}</b>${esc(MODE_TEXT[r.mode])} ${esc(r.shutterLabel)} · f/${r.n} · ISO ${r.iso}${r.warn.n || r.warn.t ? ' · <span style="color:#ff7a6a">outside what the camera can do: red on screen</span>' : ''}`;
+  // Slider stops, left to right. Shutter speeds run slow to fast; T covers the long exposures.
+  const SHUTTER_STOPS = [30, 15, 8, 4, 2].map(s => ({ dial: 'T', tTime: s, label: s + ' s' }))
+    .concat(['1', '2', '4', '8', '15', '30', '60', '125', '250X', '500', '1000', '2000', '4000', '8000'].map(d => ({ dial: d, label: d === '1' ? '1 s' : '1/' + d.replace('X', '') + ' s' })));
+  const ISO_STOPS = E.ISO_DIAL.filter(v => /^\d+$/.test(v)).map(Number).sort((a, b) => a - b);
+  const COMP_STOPS = E.COMP_DIAL.filter(v => v !== 'C').slice().reverse();
+  const nearestIdx = (list, val, f) => { let b = 0; list.forEach((x, i) => { if (Math.abs(Math.log2(f(x)) - Math.log2(val)) < Math.abs(Math.log2(f(list[b])) - Math.log2(val))) b = i; }); return b; };
+  const shutterSecs = s => s.dial === 'T' ? s.tTime : 1 / +s.dial.replace('X', '');
+  let labDrag = false, builtFor = '';
+  function sceneNow() { const sc = LabEng.scene(st.scene); if (sc.id !== st.scene) st.scene = sc.id; if (!sc.targets[st.focus]) st.focus = sc.focus; return sc; }
+  function presetBank(id) { const p = (X.presets || []).find(q => q.id === id); return p ? p.bank : ''; }
+  function buildLabSide() {
+    const sc = sceneNow(), park = LabEng.SCENES.filter(s => s.group === 'park'), others = LabEng.SCENES.filter(s => s.group !== 'park');
+    builtFor = sc.id;
+    const tile = (id, name, tag, on) => `<button class="scene-tile" data-scene="${esc(id)}" aria-pressed="${on}"><b>${esc(name)}</b>${tag ? `<span>${esc(tag)}</span>` : ''}</button>`;
+    const slider = (id, label, n, tog) => `<div class="sl" data-sl="${id}"><span class="sl-label">${label}</span>${tog ? `<button class="tog" data-tog="${id}" title="Let the camera choose" aria-label="${label}: let the camera choose">A</button>` : '<span></span>'}<input type="range" min="0" max="${n - 1}" step="1" aria-label="${label}"><output></output></div>`;
+    // Rebuilding replaces the button that was just pressed: remember it, so keyboard focus can return.
+    const ae = document.activeElement, inSide = ae && $('#labside').contains(ae);
+    const refocus = inSide && ae.dataset.scene != null ? `[data-scene="${CSS.escape(ae.dataset.scene)}"]` : inSide && ae.dataset.k ? `[data-k="${CSS.escape(ae.dataset.k)}"][data-v="${CSS.escape(ae.dataset.v)}"]` : '';
+    $('#labside').innerHTML = `
+      <section class="lab-sec"><h3>Scene</h3>
+        <div class="scenes">${tile(park[0] ? (park.find(s => s.id === st.parkLight) || park[0]).id : '', 'Park', 'every distance', sc.group === 'park')}${others.map(s => tile(s.id, s.name, presetBank(s.preset) ? presetBank(s.preset) + ' preset' : '', s.id === sc.id)).join('')}</div>
+        ${sc.group === 'park' ? `<div class="sub"><span class="sub-label">Light</span>${chips('scene', park.map(s => [s.id, s.light]), sc.id)}</div>` : ''}
+        <p class="note" id="lab-blurb"></p></section>
+      <section class="lab-sec"><h3>Exposure <span class="mode-badge" id="lab-mode"></span></h3>
+        ${slider('shutter', 'Shutter', SHUTTER_STOPS.length, true)}
+        ${slider('aperture', 'Aperture', E.APERTURES.length, true)}
+        ${slider('iso', 'ISO', ISO_STOPS.length, true)}
+        <div class="sub" id="lab-autoiso"><span class="sub-label">Auto ISO limit</span>${chips('autoIso', [['AUTO1', 'AUTO1 · 800'], ['AUTO2', 'AUTO2 · 3200'], ['AUTO3', 'AUTO3 · 12800']], st.autoIso)}</div>
+        ${slider('comp', 'Exp. comp.', COMP_STOPS.length, false)}
+        <p class="note" id="lab-expnote"></p></section>
+      <section class="lab-sec"><h3>Lens</h3>
+        <div class="sl" data-sl="zoom"><span class="sl-label">Zoom</span><span></span><input type="range" min="18" max="135" step="1" aria-label="Zoom"><output></output></div>
+        <div class="sub"><span class="sub-label">Focus on</span>${chips('focus', Object.entries(sc.targets).map(([k, t]) => [k, t.label]), st.focus)}</div>
+        <p class="note">Or tap the picture to focus there.</p></section>
+      <section class="lab-sec"><h3>Holding it</h3>
+        <div class="toggles">${chips('support', [['hand', 'Hand-held'], ['tripod', 'Tripod']], st.support)}${chips('ois', [['true', 'OIS on'], ['false', 'OIS off']], String(st.ois))}${chips('filter', [['true', 'UV filter on'], ['false', 'Filter off']], String(st.filter))}</div>
+        <p class="note">The UV filter shows ghosts of bright lights in dark scenes.</p></section>`;
     const side = $('#labside');
-    side.innerHTML = `
-      <div class="ctl"><h3>Light</h3>${chips('scene', SCENES.map(s => [s.id, s.name]), st.scene)}</div>
-      <div class="ctl"><h3>Shutter speed dial</h3>${chips('shutterDial', E.SHUTTER_DIAL.filter(v => v !== 'B'), st.shutterDial)}</div>
-      <div class="ctl"><h3>Aperture</h3>${chips('apertureSwitch', [['A', 'Switch on A'], ['ring', 'Switch on ring']], st.apertureSwitch)}
-        ${chips('aperture', E.APERTURES.map(a => [a, 'f/' + a, a < wide]), st.aperture, st.apertureSwitch === 'A' ? 'The switch is on A, so the camera picks the aperture.' : `Widest at ${st.focal} mm: f/${wide}.`)}</div>
-      <div class="ctl"><h3>ISO dial</h3>${chips('isoDial', E.ISO_DIAL.filter(v => v !== 'C').slice().reverse().filter(v => v !== 'A').concat(['A']), st.isoDial)}
-        ${st.isoDial === 'A' ? chips('autoIso', ['AUTO1', 'AUTO2', 'AUTO3'], st.autoIso, 'Auto ISO maximums: AUTO1 800, AUTO2 3200, AUTO3 12800 (camera defaults).') : ''}</div>
-      <div class="ctl"><h3>Exposure compensation dial</h3>${chips('compDial', E.COMP_DIAL.filter(v => v !== 'C').filter((v, i) => i % 1 === 0), st.compDial, r.mode === 'M' && st.isoDial !== 'A' ? 'In M with a fixed ISO the dial has no effect.' : '')}</div>
-      <div class="ctl"><h3>Zoom: ${st.focal} mm <span class="note">(like ${Math.round(st.focal * 1.5)} mm on full frame)</span></h3><input type="range" id="zoom" min="18" max="135" step="1" value="${st.focal}" aria-label="Zoom"></div>
-      <div class="ctl"><h3>Focus on</h3>${chips('focus', Object.keys(TARGET_NAMES).map(k => [k, TARGET_NAMES[k]]), st.focus)}</div>
-      <div class="ctl"><h3>Holding the camera</h3>${chips('support', [['hand', 'Hand-held'], ['tripod', 'Tripod']], st.support)}${chips('ois', [['true', 'OIS on'], ['false', 'OIS off']], String(st.ois))}</div>
-      <div class="ctl"><h3>UV filter</h3>${chips('filter', [['true', 'On the lens'], ['false', 'Off']], String(st.filter), 'Watch the string lights at dusk or night with it on.')}</div>`;
+    side.querySelectorAll('[data-scene]').forEach(b => b.addEventListener('click', () => { setScene(b.dataset.scene); }));
     side.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.k, v = b.dataset.v;
-      if (k === 'aperture') st.aperture = +v;
-      else if (k === 'ois' || k === 'filter') st[k] = v === 'true';
-      else st[k] = v;
-      if (k === 'shutterDial') st.shutterFine = 0;
+      if (k === 'scene') { setScene(v); return; }
+      if (k === 'ois' || k === 'filter') st[k] = v === 'true'; else st[k] = v;
       changed();
     }));
-    const z = $('#zoom'); z.addEventListener('input', () => { st.focal = +z.value; changed(); });
+    side.querySelectorAll('[data-tog]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.tog, on = b.getAttribute('aria-pressed') === 'true', r = app.solved;
+      // Turning A off keeps the value the camera had chosen, as a starting point.
+      if (k === 'shutter') { if (on) setShutterStop(SHUTTER_STOPS[nearestIdx(SHUTTER_STOPS, r.t, shutterSecs)]); else st.shutterDial = 'A'; }
+      if (k === 'aperture') { if (on) { st.apertureSwitch = 'ring'; st.aperture = E.snapAperture(r.n); } else st.apertureSwitch = 'A'; }
+      if (k === 'iso') { if (on) st.isoDial = String(ISO_STOPS[nearestIdx(ISO_STOPS, r.iso, x => x)]); else st.isoDial = 'A'; }
+      changed();
+    }));
+    side.querySelectorAll('[data-sl] input').forEach(inp => {
+      const id = inp.parentElement.dataset.sl;
+      inp.addEventListener('pointerdown', e => { if (e.button === 0) labDrag = true; });
+      inp.addEventListener('input', () => {
+        const i = +inp.value;
+        if (id === 'shutter') setShutterStop(SHUTTER_STOPS[i]);
+        if (id === 'aperture') { st.apertureSwitch = 'ring'; st.aperture = E.APERTURES[i]; }
+        if (id === 'iso') st.isoDial = String(ISO_STOPS[i]);
+        if (id === 'comp') st.compDial = COMP_STOPS[i];
+        if (id === 'zoom') st.focal = i;
+        changed();
+      });
+    });
+    if (refocus) { const b = side.querySelector(refocus); if (b) b.focus({ preventScroll: true }); }
+  }
+  function setShutterStop(s) { st.shutterDial = s.dial; st.shutterFine = 0; if (s.tTime) st.tTime = s.tTime; }
+  function setScene(id) {
+    const prev = LabEng.scene(st.scene), sc = LabEng.scene(id); st.scene = sc.id; if (sc.group === 'park') st.parkLight = sc.id;
+    // A new place opens on its own subject; changing the light in the park keeps what you focused on.
+    if ((sc.id !== prev.id && !(sc.group === 'park' && prev.group === 'park')) || !sc.targets[st.focus]) st.focus = sc.focus;
+    changed();
+  }
+  // Letting go of a slider (or losing the pointer to another window) draws the picture sharp again.
+  const endDrag = () => { if (labDrag) { labDrag = false; dirty = true; } };
+  ['pointerup', 'pointercancel', 'blur'].forEach(ev => addEventListener(ev, endDrag));
+  function renderLabSide() {
+    const r = app.solved, sc = sceneNow(), wide = E.maxAperture(st.focal);
+    if (builtFor !== sc.id || !$('#labside .lab-sec')) buildLabSide();
+    $('#modeline').innerHTML = `<b>${r.mode}</b>${esc(MODE_TEXT[r.mode])} ${esc(r.shutterLabel)} · f/${r.n} · ISO ${r.iso}${r.warn.n || r.warn.t ? ' · <span style="color:#ff7a6a">outside what the camera can do: red on screen</span>' : ''}`;
+    const side = $('#labside');
+    side.querySelectorAll('[data-k]').forEach(b => {
+      const k = b.dataset.k, cur = k === 'scene' ? st.scene : k === 'ois' || k === 'filter' ? String(st[k]) : st[k];
+      b.setAttribute('aria-pressed', String(b.dataset.v === String(cur)));
+    });
+    $('#lab-blurb').textContent = `${sc.light ? sc.light + '. ' : ''}${sc.blurb || ''}`;
+    $('#lab-mode').textContent = r.mode;
+    // Each slider shows the value in use; with A on, that is the camera's choice (shown dimmed).
+    const set = (id, idx, text, auto, min) => {
+      const box = side.querySelector(`[data-sl="${id}"]`), inp = box.querySelector('input');
+      if (min != null) inp.min = min;
+      if (!(labDrag && document.activeElement === inp)) inp.value = idx;
+      box.querySelector('output').textContent = text;
+      inp.setAttribute('aria-valuetext', auto ? `${text}, set by the camera` : text);
+      box.classList.toggle('auto', !!auto);
+      const tog = box.querySelector('.tog'); if (tog) tog.setAttribute('aria-pressed', String(!!auto));
+    };
+    const tIdx = st.shutterDial === 'T' ? SHUTTER_STOPS.findIndex(s => s.dial === 'T' && s.tTime === st.tTime) : st.shutterDial === 'A' || st.shutterDial === 'B' ? -1 : SHUTTER_STOPS.findIndex(s => s.dial === st.shutterDial && !s.tTime);
+    set('shutter', tIdx >= 0 && !st.shutterFine ? tIdx : nearestIdx(SHUTTER_STOPS, r.t, shutterSecs), r.shutterLabel, st.shutterDial === 'A');
+    set('aperture', E.APERTURES.indexOf(E.snapAperture(r.n)), `f/${r.n}`, st.apertureSwitch === 'A', E.APERTURES.indexOf(wide));
+    set('iso', nearestIdx(ISO_STOPS, r.iso, x => x), `ISO ${r.iso}`, st.isoDial === 'A');
+    // On C the rear dial sets the compensation (st.compC, in stops): show that value, dimmed.
+    const ci = COMP_STOPS.indexOf(st.compDial), onC = st.compDial === 'C';
+    const compTxt = c => { const s = Math.round(Math.abs(c) * 3), w = Math.floor(s / 3), f = ['', '⅓', '⅔'][s % 3]; return s ? (c > 0 ? '+' : '−') + (w || '') + f : '±0'; };
+    set('comp', onC ? nearestIdx(COMP_STOPS, 2 ** (st.compC || 0), v => 2 ** E.compValue(v)) : ci >= 0 ? ci : COMP_STOPS.indexOf('0'), onC ? `C ${compTxt(st.compC || 0)}` : st.compDial === '0' ? '±0' : st.compDial, onC);
+    set('zoom', st.focal, `${st.focal} mm`, false);
+    $('#lab-autoiso').hidden = st.isoDial !== 'A';
+    $('#lab-expnote').textContent = (r.mode === 'M' && st.isoDial !== 'A' ? 'In M with a fixed ISO the compensation dial has no effect. ' : '')
+      + (st.apertureSwitch === 'A' ? '' : `Widest aperture at ${st.focal} mm: f/${wide}. `) + `${st.focal} mm frames like ${Math.round(st.focal * 1.5)} mm on full frame.`;
     renderReads();
   }
   function renderReads() {
@@ -336,21 +424,23 @@
     const exp = r.error;
     const expTxt = Math.abs(exp) < 0.2 ? 'Right on the meter' : `${Math.abs(exp).toFixed(1)} stops ${exp > 0 ? 'brighter' : 'darker'} than the meter's choice`;
     const dof = o.dof, far = dof.far === Infinity ? 'infinity' : dof.far.toFixed(dof.far < 10 ? 2 : 0) + ' m';
-    const bg = o.blur.city || 0, mo = o.motion || 0, sh = o.shake || 0;
+    const sc = LabEng.scene(o.scene), farT = Object.values(sc.targets).sort((a, b) => b.at[2] - a.at[2])[0];
+    const bg = o.far || 0, mv = sc.moving, mo = mv ? o.motion[mv.layer] || 0 : 0, sh = o.shake || 0;
     const safe = E.safeHandheld(st.focal), stab = st.ois && st.support !== 'tripod';
     const noise = r.iso <= 400 ? 'Clean' : r.iso <= 1600 ? 'Very fine grain' : r.iso <= 6400 ? 'Visible grain in shadows' : 'Heavy grain';
     $('#reads').innerHTML = [
       ['Exposure', expTxt, bar(Math.abs(exp), 3)],
-      ['In focus', `${dof.near.toFixed(dof.near < 10 ? 2 : 0)} m to ${far}`, `<span>Focused at ${o.focusM >= 300 ? 'the far skyline' : o.focusM + ' m'}. Smaller f-number, longer zoom or closer focus = thinner.</span>`],
-      ['Background blur', bg < 1 ? 'Sharp' : bg < 6 ? 'Slightly soft' : bg < 20 ? 'Soft' : 'Very soft', `${bar(bg, 40)}<span>The far skyline is ${bg.toFixed(0)} px wide blur discs at this size.</span>`],
-      ['Cyclist', mo < 1.5 ? 'Frozen' : mo < 8 ? 'Slight motion blur' : 'Streaked', `${bar(mo, 40)}<span>Moves ${mo.toFixed(0)} px while the shutter is open.</span>`],
+      ['In focus', `${dof.near.toFixed(dof.near < 10 ? 2 : 0)} m to ${far}`, `<span>Focused on ${esc(o.focusLabel)}${lab.targetPoint(st.focus, st.focal, st.scene).inFrame ? '' : ', which is outside the picture at this zoom'}. Smaller f-number, longer zoom or closer focus = thinner.</span>`],
+      ['Background blur', bg < 1 ? 'Sharp' : bg < 6 ? 'Slightly soft' : bg < 20 ? 'Soft' : 'Very soft', `${bar(bg, 40)}<span>The farthest part (${esc(farT.label)}) blurs into ${bg.toFixed(0)} px discs at this size.</span>`],
+      ...(mv ? [[mv.label, mo < 1.5 ? 'Frozen' : mo < 8 ? 'Slight motion blur' : 'Streaked', `${bar(mo, 40)}<span>${esc(mv.speed ? mv.speed[0].toUpperCase() + mv.speed.slice(1) : 'Moving')}: moves ${mo.toFixed(0)} px while the shutter is open.</span>`]] : []),
       ['Camera shake', st.support === 'tripod' ? 'None (tripod)' : sh < 1 ? 'Sharp' : sh < 3 ? 'At risk' : 'Blurred', `<span>Rule of thumb without stabilisation: 1/${Math.round(1 / safe)} s or faster here.${stab ? ' OIS buys about 5 stops (lens rating).' : ''}</span>`],
       ['Noise', `${noise} (ISO ${r.iso})`, bar(Math.log2(r.iso / 125), 7)]
-    ].map(([a, b, c]) => `<div class="read"><span>${a}</span><b>${esc(b)}</b>${c}</div>`).join('');
+    ].map(([a, b, c]) => `<div class="read"><span>${esc(a)}</span><b>${esc(b)}</b>${c}</div>`).join('');
   }
   $('#labc').addEventListener('click', e => {
     const r = e.target.getBoundingClientRect();
-    st.focus = lab.hit((e.clientX - r.left) / r.width * 900, (e.clientY - r.top) / r.height * 600); changed();
+    const t = lab.hit((e.clientX - r.left) / r.width * 900, (e.clientY - r.top) / r.height * 600, st.scene);
+    if (t) { st.focus = t; changed(); }
   });
 
   // ---------- presets ----------
@@ -406,7 +496,7 @@
       const both = marks[m.id] ? `${marks[m.id].v} · ${m.v}` : m.v;
       values[m.id] = both; marks[m.id] = { v: both, why: marks[m.id] ? `${marks[m.id].why} ${m.why}` : m.why };
     });
-    if (p.scene) st.scene = p.scene;
+    if (p.scene) setScene(p.scene);   // the preset's matching scene, with its default focus
     // The lab's auto ISO follows the preset's ISO AUTO SETTING (AUTO1/2/3).
     const ia = p.menu.find(m => m.id === 'iso-auto-setting'); if (ia && /^AUTO[123]/.test(ia.v)) st.autoIso = ia.v.slice(0, 5);
     appliedPreset = p.id; screenDirty = true; changed();
@@ -458,10 +548,26 @@
   function showsOf(s) { return s.show ? [].concat(s.show) : []; }
   function stepCount(l) { return (l.steps || []).filter(s => progress[stepKey(l.n, s)]).length; }
   function showName(sh) { const [kind, id] = sh.split(':'); const c = kind === 'control' && CONTROLS[id]; return c ? c.name.replace(/ button$/, '') : id; }
-  // "control:id", "menu:id", "lab:…", "view:front", "kit:id"
+  // "control:id", "menu:id", "lab:…", "view:front", "kit:id", "care:section"
   function showFromLink(s) {
     const [kind, id] = s.split(':');
-    if (kind === 'lab') { location.hash = 'lab'; if (id && id !== 'all') { const k = id.split('='); if (k[1] != null) { st[k[0]] = isNaN(+k[1]) ? k[1] : +k[1]; changed(); } } return; }
+    if (kind === 'care') { if (id) goCare(id); else location.hash = 'care'; return; }
+    if (kind === 'lab') {
+      location.hash = 'lab';
+      // A lab link sets one or more things: lab:focal=135, or lab:scene=sun&focus=subject&focal=135.
+      const kv = id && id !== 'all' ? Object.fromEntries(id.split('&').map(p => p.split('='))) : {};
+      // Lessons talk about the park (the cyclist, the person): go back there, in the light last used,
+      // if the current scene lacks the thing to focus on. The scene comes first: changing it resets focus.
+      const park = LabEng.scene(st.parkLight);
+      const where = kv.scene || (kv.focus && !LabEng.scene(st.scene).targets[kv.focus]
+        ? (park.targets[kv.focus] ? park : LabEng.SCENES.find(s => s.targets[kv.focus]) || park).id : '');
+      if (where) setScene(where);
+      // Only focal and aperture are numbers; dial positions ('30', '0', '+1') stay text, as the dials keep them.
+      Object.entries(kv).forEach(([k, v]) => { if (k !== 'scene') st[k] = v === 'true' ? true : v === 'false' ? false : k === 'focal' || k === 'aperture' ? +v : v; });
+      st.focal = Math.max(18, Math.min(135, Math.round(st.focal)));
+      changed();
+      return;
+    }
     location.hash = 'camera';
     setTimeout(() => {
       if (kind === 'menu') showItem(id);
@@ -478,16 +584,47 @@
         ${k.why ? `<p>${esc(k.why)}</p>` : ''}
         ${k.how && k.how.length ? `<h4>How</h4><ul>${k.how.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
         ${k.watch && k.watch.length ? `<h4>Watch out for</h4><ul>${k.watch.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${k.id === 'uv-filter' ? `<p><button class="chip small" data-show="control:uv-filter">Show it on the camera</button> <button class="chip small" data-show="lab:scene=night">See the ghosting at night</button></p>` : ''}
+        ${k.id === 'uv-filter' ? `<p><button class="chip small" data-show="control:uv-filter">Show it on the camera</button> <button class="chip small" data-show="lab:scene=night&amp;focal=35&amp;focus=subject&amp;filter=true">See the ghosting at night</button></p>` : ''}
         ${k.link ? `<p class="note"><a href="${esc(k.link)}" target="_blank" rel="noopener">Official page ↗</a></p>` : ''}</div>`).join('')}</div>`;
-    $('#kit-host').querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => { if (b.dataset.show === 'lab:scene=night') { st.filter = true; st.focal = 35; st.focus = 'subject'; } showFromLink(b.dataset.show); }));
+    $('#kit-host').querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => showFromLink(b.dataset.show)));
+  }
+
+  // ---------- care ----------
+  // Every item says whether it is Fujifilm's own instruction or advice, and links its sources.
+  // The page is built once. It scrolls to a section only when asked to go there (a jump chip, a link,
+  // a fresh #care/<section> address), not on Back or a repeat visit, so the reader keeps their place.
+  let careAt = '';
+  function goCare(id) {
+    careAt = '';                                                        // asked for: scroll even if it was the last section
+    if (location.hash !== '#care/' + id) location.hash = 'care/' + id;   // route() then scrolls there
+    else renderCare(id, true);                                          // same address: no hashchange, scroll anyway
+  }
+  function renderCare(sectionId, again) {
+    const C = X.care, host = $('#care-host');
+    if (!C) { host.innerHTML = '<h2>Care</h2><p>The care notes did not load.</p>'; return; }
+    if (!host.querySelector('.care')) buildCare(C, host);
+    const target = sectionId && document.getElementById('care-' + sectionId);   // any text from the address is safe here
+    if (target && (again || sectionId !== careAt)) { careAt = sectionId; setTimeout(() => target.scrollIntoView({ block: 'start' }), 0); }
+  }
+  function buildCare(C, host) {
+    const badge = from => from === 'fujifilm' ? '<span class="from fuji">Fujifilm says</span>' : '<span class="from">Advice</span>';
+    const list = (title, xs, cls) => xs && xs.length ? `<h4>${title}</h4><ul class="${cls || ''}">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+    host.innerHTML = `<h2>Looking after your camera</h2><p class="lead">${esc(C.intro)}</p>
+      <p class="jump">${C.sections.map(s => `<a class="chip small" href="#care/${esc(s.id)}" data-sec="${esc(s.id)}">${esc(s.title)}</a>`).join(' ')}</p>
+      ${C.sections.map(s => `<section class="care" id="care-${esc(s.id)}"><h3>${esc(s.title)}</h3>${s.summary ? `<p class="lead">${esc(s.summary)}</p>` : ''}
+        <div class="grid">${s.items.map(it => `<div class="tile">${badge(it.from)}<h4 class="t">${esc(it.title)}</h4><p style="color:var(--ink)">${esc(it.text)}</p>
+          ${list('How', it.steps, 'steps-plain')}${list('Avoid', it.avoid, 'avoid')}
+          ${it.show ? `<p><button class="chip small" data-show="${esc(it.show)}">Show it on the camera</button></p>` : ''}
+          ${it.sources && it.sources.length ? `<p class="note">Source: ${it.sources.map(src => `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.label)} ↗</a>`).join(' · ')}</p>` : ''}</div>`).join('')}</div></section>`).join('')}`;
+    host.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => showFromLink(b.dataset.show)));
+    host.querySelectorAll('.jump a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); goCare(a.dataset.sec); }));
   }
 
   // ---------- my photos ----------
   function renderPhotos() { if (window.PhotoStats) window.PhotoStats.mount($('#photos-host')); else $('#photos-host').innerHTML = '<h2>My photos</h2><p>The photo reader did not load.</p>'; }
 
   // ---------- routing ----------
-  const VIEWS = ['camera', 'lab', 'presets', 'lessons', 'kit', 'photos'];
+  const VIEWS = ['camera', 'lab', 'presets', 'lessons', 'kit', 'care', 'photos'];
   const rendered = {};
   function route() {
     const [h, arg] = location.hash.slice(1).split('/');
@@ -495,14 +632,21 @@
     if (v === 'lessons' && arg != null && (X.lessons || []).some(q => q.n === +arg)) { lessonOpen = +arg; saved.lesson = lessonOpen; save(); }
     VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
     document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+    // On a phone the tabs scroll sideways; bring the current one into view.
+    const nav = $('#tabs'), cur = nav.querySelector('[aria-current=page]');
+    if (cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
     if (v === 'camera' && model) setTimeout(() => model.resize(), 0);
     if (v === 'presets' && !rendered.presets) { renderPresets(); rendered.presets = true; }
     if (v === 'lessons') renderLessons();
     if (v === 'kit' && !rendered.kit) { renderKit(); rendered.kit = true; }
+    if (v === 'care') renderCare(arg);   // #care/sensor jumps to that section
     if (v === 'photos' && !rendered.photos) { renderPhotos(); rendered.photos = true; }
   }
   window.addEventListener('hashchange', route);
   document.querySelectorAll('#tabs a').forEach(a => a.addEventListener('click', () => { if (a.getAttribute('href') === '#presets') { rendered.presets = false; } }));
+  // The sticky header is taller on a phone (it wraps): Care sections and the lab picture sit just below it.
+  const setHdr = () => document.documentElement.style.setProperty('--hdr', $('header').offsetHeight + 'px');
+  setHdr(); addEventListener('resize', setHdr);
 
   route();
   showControl('shutter-dial', true);

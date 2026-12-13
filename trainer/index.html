@@ -15,7 +15,7 @@
   --accent:#d8402a;--gold:light-dark(#9a6a00,#ffd36a);--chip:light-dark(#ececE8,#26262a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html{height:100%}body{min-height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.cond,button,nav a{font-family:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif}
 a{color:inherit}
@@ -29,6 +29,11 @@ nav::-webkit-scrollbar{display:none}
 footer{color:var(--muted);font-size:14px;padding:16px max(4vw,16px) 24px;border-top:1px solid var(--line)}
 nav a{text-decoration:none;padding:14px 12px;font-size:17px;font-weight:600;color:#bdbdb8;border-bottom:3px solid transparent;white-space:nowrap;flex:none}
 nav a[aria-current=page]{color:#fff;border-color:var(--accent)}
+.official{display:flex;gap:6px;padding:6px 0}
+.official a{display:inline-flex;align-items:center;min-height:36px;color:#f0f0ee;background:#2e2e33;text-decoration:none;font:600 15px/1 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;padding:0 14px;border:1px solid #45454c;border-radius:8px;white-space:nowrap}
+.official a:hover,.official a:focus-visible{background:#3a3a40;border-color:var(--accent)}
+/* Narrow screens: title and guide links on one row, the tabs on their own full-width row below. */
+@media(max-width:760px){header{gap:0 12px}nav{order:3;flex:1 0 100%}.official{margin-left:auto}.official a{padding:7px 10px;font-size:14px}}
 .view{display:none}.view.on{display:block}
 /* Camera view */
 #v-camera.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);min-height:calc(100dvh - 52px)}
@@ -75,6 +80,18 @@ button.tile:hover{border-color:var(--accent)}
 .tile h3{margin:0 0 4px;font-size:22px}
 .tile .k{font:700 15px "Barlow Semi Condensed",sans-serif;color:var(--accent)}
 .tile p{margin:4px 0;color:var(--muted)}
+.care{margin-top:30px;scroll-margin-top:calc(var(--hdr,57px) + 12px)}
+.care h3{font-size:26px;margin:0 0 4px}
+.care .grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.care .tile h4:not(.t){margin:12px 0 2px;font-size:15px;color:var(--muted)}
+.care .tile ul{margin:0;padding-left:20px}
+.care .tile li{margin:2px 0}
+.tile h4.t{margin:6px 0 4px;font-size:19px}
+.from{display:inline-block;font:700 12px/1 "Barlow Semi Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:5px;background:var(--chip);color:var(--muted)}
+.from.fuji{background:var(--accent);color:#fff}
+.tile ul.avoid li::marker{content:"✕  ";color:var(--accent)}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump a{text-decoration:none}
 /* Lab */
 #v-lab.on{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0}
 .labpic{background:#000;padding:clamp(8px,2vw,20px);position:relative}
@@ -82,10 +99,29 @@ button.tile:hover{border-color:var(--accent)}
 .labpic .modeline{color:#eee;font:600 20px "Barlow Semi Condensed",sans-serif;margin:10px 2px 0}
 .labpic .modeline b{color:#fff;background:var(--accent);padding:0 8px;border-radius:4px;margin-right:6px}
 .labside{padding:16px;background:var(--panel);overflow:auto;max-height:calc(100dvh - 52px)}
-.ctl{margin:0 0 14px}
-.ctl h3{margin:0 0 6px;font-size:18px}
-.ctl .row{display:flex;flex-wrap:wrap;gap:5px}
-.ctl input[type=range]{width:100%;height:44px;accent-color:var(--accent)}
+.lab-sec{padding:0 0 14px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.lab-sec:last-child{border-bottom:0;margin-bottom:0}
+.lab-sec h3{margin:0 0 10px;font-size:19px;display:flex;align-items:center;gap:8px}
+.lab-sec .row{display:flex;flex-wrap:wrap;gap:5px}
+.lab-sec .note{margin:8px 0 0;font-size:14px}
+.mode-badge{background:var(--accent);color:#fff;border-radius:5px;padding:1px 8px;font-size:16px}
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.scene-tile{text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:8px 10px;min-height:52px;cursor:pointer}
+.scene-tile b{display:block;font:700 16px/1.15 "Barlow Semi Condensed",sans-serif}
+.scene-tile span{font-size:12.5px;color:var(--muted)}
+.scene-tile[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.scene-tile:hover{border-color:var(--accent)}
+.sub{margin-top:10px}
+.sub-label{display:block;font:600 14px "Barlow Semi Condensed",sans-serif;color:var(--muted);margin-bottom:5px}
+.sl{display:grid;grid-template-columns:78px 34px minmax(0,1fr) 74px;align-items:center;gap:8px;min-height:44px}
+.sl-label{font:600 15px "Barlow Semi Condensed",sans-serif}
+.sl output{font:700 16px "Barlow Semi Condensed",sans-serif;text-align:right;white-space:nowrap}
+.sl input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:none}
+.sl.auto input[type=range]{accent-color:var(--muted)}
+.sl.auto output{color:var(--muted)}
+.tog{border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:6px;min-height:30px;font:700 14px "Barlow Semi Condensed",sans-serif;cursor:pointer}
+.tog[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggles{display:flex;flex-direction:column;gap:6px}
 .reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:16px max(2vw,16px);background:var(--panel);grid-column:1/-1;border-top:1px solid var(--line)}
 .read{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .read b{display:block;font:700 22px "Barlow Semi Condensed",sans-serif}
@@ -128,7 +164,12 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
   #v-camera.on{grid-template-columns:minmax(0,1fr);min-height:0}
   .stage{height:56vh;min-height:320px}
   .side{max-height:none;border-left:0;border-top:1px solid var(--line)}
-  #v-lab.on{grid-template-columns:minmax(0,1fr)}
+  /* One column: the picture stays pinned under the header while the controls scroll past it. */
+  #v-lab.on{display:block}
+  .labpic{position:sticky;top:var(--hdr,57px);z-index:4;padding:6px 8px 8px}
+  .labpic canvas{max-height:32vh;width:auto;max-width:100%;margin:0 auto}
+  .labpic .modeline{font-size:15px;margin:6px 2px 0}
+  .labpic .note{display:none}
   .labside{max-height:none}
   .lessons{grid-template-columns:minmax(0,1fr)}
   .lessons nav{flex-direction:row;overflow-x:auto}
@@ -142,8 +183,11 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <header>
   <h1>X-T5 <b>trainer</b></h1>
   <nav id="tabs" aria-label="Views">
-    <a href="#camera">Camera</a><a href="#lab">Effects lab</a><a href="#presets">Presets</a><a href="#lessons">Lessons</a><a href="#kit">Kit</a><a href="#photos">My photos</a>
+    <a href="#camera">Camera</a><a href="#lab">Effects lab</a><a href="#presets">Presets</a><a href="#lessons">Lessons</a><a href="#kit">Kit</a><a href="#care">Care</a><a href="#photos">My photos</a>
   </nav>
+  <div class="official" role="group" aria-label="Official Fujifilm guides (open in a new tab)">
+    <a href="https://fujifilm-dsc.com/en/manual/x-t5/index.html" target="_blank" rel="noopener" title="The X-T5 owner's manual">Manual ↗</a><a href="https://www.fujifilm-x.com/en-gb/learning-centre/quick-start-guide-fujifilm-x-t5/" target="_blank" rel="noopener" title="Fujifilm's quick start guide for the X-T5">Quick start ↗</a>
+  </div>
 </header>
 <main>
   <section id="v-camera" class="view">
@@ -181,9 +225,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
   <section id="v-presets" class="view"><div class="band" id="presets-host"></div></section>
   <section id="v-lessons" class="view"><div class="band" id="lessons-host"></div></section>
   <section id="v-kit" class="view"><div class="band" id="kit-host"></div></section>
+  <section id="v-care" class="view"><div class="band" id="care-host"></div></section>
   <section id="v-photos" class="view"><div class="band" id="photos-host"></div></section>
 </main>
-<footer>An unofficial study aid, not made by or connected with Fujifilm. Explanations are simplified in our own words from the official X-T5 owner's manual (firmware 4.30), which every card links to. Suggested settings are advice.</footer>
+<footer>An unofficial study aid, not made by or connected with Fujifilm. Explanations are simplified in our own words from the official X-T5 owner's manual (firmware 4.30), which every card links to. Suggested settings are advice. Official guides: the <a href="https://fujifilm-dsc.com/en/manual/x-t5/index.html" target="_blank" rel="noopener">X-T5 owner's manual</a> and Fujifilm's <a href="https://www.fujifilm-x.com/en-gb/learning-centre/quick-start-guide-fujifilm-x-t5/" target="_blank" rel="noopener">quick start guide</a>.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="data/controls.js"></script>
@@ -192,10 +237,19 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <script src="data/lessons.js"></script>
 <script src="data/presets.js"></script>
 <script src="data/kit.js"></script>
+<script src="data/care.js"></script>
 <script src="app/exposure.js"></script>
 <script src="app/exif.js"></script>
 <script src="app/model.js"></script>
 <script src="app/lab.js"></script>
+<script src="app/scenes/park.js"></script>
+<script src="app/scenes/street.js"></script>
+<script src="app/scenes/wildlife.js"></script>
+<script src="app/scenes/landscape.js"></script>
+<script src="app/scenes/nightcity.js"></script>
+<script src="app/scenes/portrait.js"></script>
+<script src="app/scenes/closeup.js"></script>
+<script src="app/scenes/events.js"></script>
 <script src="app/screen.js"></script>
 <script src="app/main.js"></script>
 </body>

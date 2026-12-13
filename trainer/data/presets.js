@@ -5,7 +5,7 @@ window.XT5 = window.XT5 || {};
 // Option names follow the menu data; combined values (e.g. "SUBJECT DETECTION ON: BIRD") name the sub-choice.
 XT5.presets = [
   {
-    id: 'landscape', name: 'Landscape and architecture', bank: 'C3', scene: 'sun',
+    id: 'landscape', name: 'Landscape and architecture', bank: 'C3', scene: 'landscape',
     summary: 'Everything sharp from front to back, rich colour, and bright skies kept from turning white.',
     dials: [
       { control: 'shutter-dial', v: 'A', why: 'A mode: you choose the aperture, the camera matches the shutter speed.' },
@@ -31,7 +31,7 @@ XT5.presets = [
     tips: ['Golden hour (the hour after sunrise and before sunset) gives the warmest light.', 'For buildings keep the camera level so vertical lines stay vertical; step back and zoom in rather than tilting up.', 'At dusk use a tripod and the 2-second self-timer, and take the UV filter off if there are bright lights in the frame.']
   },
   {
-    id: 'wildlife', name: 'Wildlife: birds and animals', bank: 'C2', scene: 'sun',
+    id: 'wildlife', name: 'Wildlife: birds and animals', bank: 'C2', scene: 'wildlife',
     summary: 'One bank for birds in flight and animals on the ground: tracking autofocus, bursts and auto ISO. Birds and animals need different dials, so there are two dial sets; in the menus only the subject type changes.',
     dials: [
       { control: 'shutter-dial', v: '2000', why: 'S mode at 1/2000 s freezes wing beats.' },
@@ -68,7 +68,7 @@ XT5.presets = [
     tips: ['Pick a bird up in the viewfinder early and follow it before you press; shoot short bursts as it turns towards you.', 'For animals, get down to their eye level and focus on the eye.', 'Keep AFON or the half-pressed shutter held to keep tracking.', '135 mm is short for small birds: crop afterwards, and note how often you wish you had more reach (the My photos tab counts this).']
   },
   {
-    id: 'night', name: 'Night and low light', bank: 'C4', scene: 'night',
+    id: 'night', name: 'Night and low light', bank: 'C4', scene: 'nightcity',
     summary: 'City streets, lit buildings and dusk skies: hand-held with the lens wide open and auto ISO, or on a tripod with low ISO and long exposures. The bank is the same for both; only the dials change.',
     dialsTitle: 'Hand-held',
     dials: [
@@ -109,7 +109,7 @@ XT5.presets = [
     tips: ['Blue hour, the 20–40 minutes after sunset, gives a deep blue sky instead of black.', 'Take the UV filter off when street lights or a bright moon are in the frame: it causes ghost reflections (see the Kit tab).', 'Hand-held at 18 mm with stabilisation you can often get sharp shots at 1/8 s or slower: brace against a wall and press gently.', 'Your Pixel\'s Night Sight merged many frames into one. The X-T5 records a single exposure, so a tripod (or a steady surface) does that job instead.']
   },
   {
-    id: 'portrait', name: 'Portraits', bank: 'C5', scene: 'golden',
+    id: 'portrait', name: 'Portraits', bank: 'C5', scene: 'portrait',
     summary: 'Soft background, flattering skin tones and focus that locks on the nearest eye.',
     dials: [
       { control: 'shutter-dial', v: 'A', why: 'A mode: you control the background blur through the aperture.' },
@@ -132,7 +132,7 @@ XT5.presets = [
     tips: ['Put distance between the person and the background: the further away the background, the softer it gets.', 'Open shade or a bright overcast day gives the softest light on faces.', 'Focus on the eye nearest to you.']
   },
   {
-    id: 'street', name: 'Street and travel', bank: 'C1', scene: 'cloud',
+    id: 'street', name: 'Street and travel', bank: 'C1', scene: 'street',
     summary: 'Ready for anything as you walk: enough depth of field, a quick shutter and a filmic look.',
     dials: [
       { control: 'shutter-dial', v: 'A', why: 'A mode with auto ISO handles changing light street to street.' },
@@ -155,7 +155,7 @@ XT5.presets = [
     tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.']
   },
   {
-    id: 'closeup', name: 'Close-ups of plants and flowers', bank: 'C6', scene: 'cloud',
+    id: 'closeup', name: 'Close-ups of plants and flowers', bank: 'C6', scene: 'closeup',
     summary: 'As close as the lens allows, with precise focus and colour that keeps texture in bright petals.',
     dials: [
       { control: 'shutter-dial', v: 'A', why: 'A mode: depth of field matters most up close.' },
@@ -178,7 +178,7 @@ XT5.presets = [
     tips: ['Overcast light or shade is kinder to flowers than harsh sun.', 'Move your feet, not the zoom: at 135 mm get as close as the camera will still focus.', 'On a still day, use a tripod and the 2-second self-timer.']
   },
   {
-    id: 'events', name: 'Conferences and events', bank: 'C7', scene: 'dusk',
+    id: 'events', name: 'Conferences and events', bank: 'C7', scene: 'events',
     summary: 'Silent shutter, a speed that freezes gestures, and auto ISO high enough for dim halls.',
     dials: [
       { control: 'shutter-dial', v: '250X', why: 'S mode at 1/250 s freezes speakers\' gestures at 135 mm.' },
