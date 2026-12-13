@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Download the official X-T5 owner's manual (HTML) and save it as plain text in
 # reference/manual/, plus the two parts diagrams in reference/diagrams/.
-# This is Fujifilm's material: it stays on this laptop (it is in .gitignore).
+# This is Fujifilm's material: it stays on the machine that downloads it (it is in .gitignore).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BASE=https://fujifilm-dsc.com/en/manual/x-t5

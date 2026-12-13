@@ -1,6 +1,6 @@
 # Learning the Fujifilm X-T5: plan
 
-Status (12 Dec 2026): approved. Phase 1 built and published as a private claude.ai page. Added on request during the build: genre presets, a kit section and photo statistics. Next: Bobby does lesson 0, then we debrief and write lesson 3.
+Status (13 Dec 2026): approved. Phase 1 is built and live at https://camera.bobbyyu.me. A private copy is also on claude.ai. Added on request during the build: genre presets, a kit section, photo statistics, a Care tab, an effects-lab scene for each preset, and buttons for the official guides. From 13 Dec the work happens in Claude Code cloud sessions (see HANDOVER.md). Next: Bobby does lesson 0, then we debrief and write lesson 3.
 
 Decisions: photos first, movies later. Explainers are simplified in my own words and link to the official pages. Firmware 4.32 (the manual covers 4.30). The trainer is a static web page, not a desktop program.
 
@@ -41,7 +41,7 @@ The trainer has three views that work together.
 The blur and exposure use real optics maths for this sensor and lens (APS-C, the 18–135's actual aperture limits), so the numbers mean the same as on the camera. The scene itself is stylised. Film-simulation previews will be approximations, labelled as such: the real comparison is on the camera.
 
 **Practical details.**
-- The source of truth is files in this folder (`trainer/`). The page is also published as a private claude.ai artifact, so it opens on a phone next to the camera.
+- The source of truth is files in this folder (`trainer/`). GitHub Pages publishes the page at https://camera.bobbyyu.me, so it opens on a phone next to the camera. A private claude.ai copy exists too.
 - Explainer text lives in a data file separate from the 3D and menu code, so adding a lesson only adds content.
 - Lesson progress is saved in the browser.
 
@@ -67,6 +67,17 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
 - **Presets** (tab "Presets"). One preset per kind of photography Bobby shoots, mapped onto the camera's seven custom-settings banks. The order is Bobby's (12 Dec): C1 street and travel, C2 wildlife (birds in flight and animals, so he can switch to it quickly), C3 landscape and architecture, C4 night and low light, C5 portraits, C6 close-ups of plants and flowers, C7 conferences and events. Animals and birds share a bank because they differ mainly in the dials, which banks don't store. In the menus only the subject type changes, and that is on the Q menu. Night has a hand-held and a tripod dial set. Each preset splits into dial rows (physical, not stored in a bank) and menu rows (saved in the bank), and every row has a reason and a tick box. "Apply to the trainer" sets the virtual camera so he can walk the menus. Settings the preset changed carry a gold dot.
 - **Kit** (tab "Kit", plus the filter on the 3D lens). Covers the Hoya Super Pro1 67 mm UV(0) filter, the 3 × NP-W235 batteries, the K&F Concept dual charger and the Neewer grip. The effects lab shows the filter's one visible downside: ghost reflections of bright lights at night.
 - **My photos** (tab "My photos", and `tools/photo-stats.js`). Reads the settings in X-T5 JPEG, RAF and HEIF files from a folder, on the device, and charts them. It shows focal length, aperture, shutter, ISO, mode, film simulation, white balance, dynamic range, focus, drive, orientation and time of day, plus rules of thumb about lenses. The reader decodes every field correctly on a real X-T5 sample (`reference/samples/`). RAF and HEIF reading is written from the format specifications and not yet tested on real files.
+- **Care** (tab "Care", added 13 Dec). How to look after the camera:
+  - after each outing
+  - storing it
+  - rain, cold, heat and sun
+  - cleaning the screen, lens, filter, viewfinder and contacts
+  - the sensor
+  - a small care kit
+
+  Each card says whether it comes from Fujifilm or is advice, and links its sources.
+- **A lab scene for each preset** (added 13 Dec). Applying a preset opens its own scene in the effects lab, for example a city street for C1 or a conference talk for C7. The lab's sidebar groups the controls, and dragging a slider draws a quicker half-size picture.
+- **Official guides** (added 13 Dec). Buttons in the top bar open the owner's manual and the quick start guide.
 
 ## Check on the camera (things the manual text could not settle)
 
@@ -75,7 +86,7 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
 - The marks printed on the zoom ring (is 135 marked?), whether the aperture ring has f-numbers, and which side of the barrel the two switches are on.
 - On-screen labels for IMAGE SIZE (L/M/S), RED EYE REMOVAL, the ACROS/MONOCHROME filter variants, the FACE/EYE and SUBJECT DETECTION sub-options, the volume levels, and the CONNECTION MODE spelling ("TETHERSHOOTING").
 - The front command dial's default role in each mode, and the focus stick's default press and tilt roles.
-- Whether USB CARD READER mounts the card on Fedora (the manual covers only Windows and macOS).
+- Whether USB CARD READER mounts the card on Linux (the manual covers only Windows and macOS).
 - Which Neewer grip it is, and whether the battery door opens with it fitted.
 - Whether the filter has a front thread, and whether the lens hood fits over it at 18 mm.
 
@@ -100,4 +111,4 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
 
 ## Open questions for Bobby
 
-1. GitHub Pages as well as the private link? It needs a public repository holding `trainer/` only.
+None open. GitHub Pages as well as the private link was answered on 12 Dec: yes. The repository is public, and Pages publishes only `trainer/`, at https://camera.bobbyyu.me.

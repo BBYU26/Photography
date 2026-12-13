@@ -16,6 +16,8 @@ Official guides: the [X-T5 owner's manual](https://fujifilm-dsc.com/en/manual/x-
 | `reference/` | The official manual as plain text, its parts diagrams, and verified notes on the lens, accessories and EXIF tags. Fujifilm's text: private, never publish. |
 | `practice/` | Photos from lesson assignments, one folder per lesson, for debriefs. Private. |
 
+Working on this with Claude Code: `CLAUDE.md` holds the rules every session follows. `HANDOVER.md` says where the work stood when it moved to Claude Code cloud sessions on 13 Dec 2026, and how to set those sessions up.
+
 ## Opening the trainer
 
 **Online: [camera.bobbyyu.me](https://camera.bobbyyu.me).** GitHub Pages publishes the `trainer/` folder (and nothing else) every time `main` changes. The workflow in `.github/workflows/pages.yml` runs the checks first, so a failing check never goes live. The domain needs a DNS record at the registrar for bobbyyu.me: `camera`, type `CNAME`, value `bbyu26.github.io.`.
