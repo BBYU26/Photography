@@ -1,6 +1,6 @@
 # Learning the Fujifilm X-T5: plan
 
-Status (13 Dec 2026): approved. Phase 1 is built and live at https://camera.bobbyyu.me. A private copy is also on claude.ai. Added on request during the build: genre presets, a kit section, photo statistics, a Care tab, an effects-lab scene for each preset, and buttons for the official guides. From 13 Dec the work happens in Claude Code cloud sessions (see HANDOVER.md). Next: Bobby does lesson 0, then we debrief and write lesson 3.
+Status (13 Dec 2026): approved. Phase 1 is built and live at https://camera.bobbyyu.me. Added on request during the build: genre presets, a kit section, photo statistics, a Care tab, an effects-lab scene for each preset, and buttons for the official guides. From 13 Dec the work happens in Claude Code cloud sessions. Lessons 0 to 2 are written; lessons 3 to 11 are titles and goals, each written after the debrief of the one before. Bobby has done lessons 0 and 1 and is half-way through lesson 2. Next, separate from the lessons: show the icons from the camera's menu next to their names in the trainer, so the icons on the camera make sense. After lesson 2: a debrief, then lesson 3 is written from it.
 
 Decisions: photos first, movies later. Explainers are simplified in my own words and link to the official pages. Firmware 4.32 (the manual covers 4.30). The trainer is a static web page, not a desktop program.
 
@@ -22,6 +22,8 @@ We learn the camera in short lessons. Each lesson has three parts:
 
 Each lesson opens with a "what your Pixel did for you here" bridge. The Pixel decided most things on its own and merged several frames into each photo (HDR+, Night Sight). The X-T5 records one exposure and lets you choose every setting, so the bridge says which choice used to be automatic.
 
+**How a debrief works.** Bobby's practice photos stay on his own devices, not in the repository. For a debrief, he opens the trainer's My photos tab and picks the folder. It reads the photos on his device and uploads nothing. He then shares a screenshot of the summary, and attaches a few photos if they need to be seen. Photos attached to a chat may have lost their settings data, so the settings are read from the My photos screenshot.
+
 ## The trainer (one web page)
 
 The trainer has three views that work together.
@@ -41,7 +43,7 @@ The trainer has three views that work together.
 The blur and exposure use real optics maths for this sensor and lens (APS-C, the 18–135's actual aperture limits), so the numbers mean the same as on the camera. The scene itself is stylised. Film-simulation previews will be approximations, labelled as such: the real comparison is on the camera.
 
 **Practical details.**
-- The source of truth is files in this folder (`trainer/`). GitHub Pages publishes the page at https://camera.bobbyyu.me, so it opens on a phone next to the camera. A private claude.ai copy exists too.
+- The source of truth is files in this folder (`trainer/`). GitHub Pages publishes the page at https://camera.bobbyyu.me, so it opens on a phone next to the camera.
 - Explainer text lives in a data file separate from the 3D and menu code, so adding a lesson only adds content.
 - Lesson progress is saved in the browser.
 
@@ -81,6 +83,8 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
 
 ## Check on the camera (things the manual text could not settle)
 
+When Bobby checks one of these on the camera, update the 3D model or the explainer, and remove it from this list.
+
 - The marked range on the exposure compensation dial, and where the lock buttons sit on the ISO and shutter speed dials.
 - Where the white marks for the drive dial and the STILL/MOVIE dial are. The diagrams don't show them, so the 3D model puts both at the back, facing you; move them if the camera differs.
 - The marks printed on the zoom ring (is 135 marked?), whether the aperture ring has f-numbers, and which side of the barrel the two switches are on.
@@ -89,6 +93,13 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
 - Whether USB CARD READER mounts the card on Linux (the manual covers only Windows and macOS).
 - Which Neewer grip it is, and whether the battery door opens with it fitted.
 - Whether the filter has a front thread, and whether the lens hood fits over it at 18 mm.
+
+## Known issues (noted in reviews, not fixed yet)
+
+- **Zoom dragging.** The lab caches layers by scene and focal length, so every step of the Zoom slider redraws the whole scene. In a software renderer a drag step took between 34 and 96 ms: close-up 96, landscape 71 and portrait 65, the rest under 50. A real graphics chip is faster. If Bobby finds Zoom sticky, fix it in the engine. In this projection, zooming is a pure scale about the centre of the frame, so during a drag the cached layers can be scaled, then redrawn sharp when he lets go.
+- **Header height.** `--hdr` holds the header's height, which the Care headings and the phone lab picture sit under. It is measured only at load and on resize. If the Google Fonts swap changes the header's height after load, they could sit a few pixels off. This hasn't been reproduced. A `ResizeObserver` on the header would cover it.
+- **Care scroll position.** A reload at a `#care/<section>` address scrolls to the top of that section, and so does coming back to the page from another site. It should keep the reader's place. This happens because `careAt` starts empty on a fresh load, and the scroll runs after the browser restores the position. Low severity; the fix is optional.
+- **RAF and HEIF files.** The My photos reader decodes X-T5 JPEGs correctly; it was tested on a real sample. RAF and HEIF reading was written from the format specifications and hasn't been tried on real files. The first time Bobby brings some, check the numbers against the camera.
 
 ## Build phases
 
@@ -111,4 +122,4 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
 
 ## Open questions for Bobby
 
-None open. GitHub Pages as well as the private link was answered on 12 Dec: yes. The repository is public, and Pages publishes only `trainer/`, at https://camera.bobbyyu.me.
+None open. On 12 Dec Bobby chose GitHub Pages: the repository is public, and Pages publishes only `trainer/`, at https://camera.bobbyyu.me.
