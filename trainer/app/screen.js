@@ -133,8 +133,10 @@
       if (u.mode !== 'live') { u.mode = 'live'; u.open = false; return null; }
       app.takePhoto(); u.flash = performance.now(); return null;
     }
-    if (btn === 'q') { u.mode = u.mode === 'q' ? 'live' : 'q'; return u.mode === 'q' ? this._qItem() : null; }
-    if (btn === 'playback') { u.mode = u.mode === 'play' ? 'live' : 'play'; u.play = app.shots.length - 1; return null; }
+    // Q and playback leave the menu, so they also close an option list left open in it. (An open list
+    // carried into the playback menu, whose first item has no options, and ▲ or ▼ then crashed.)
+    if (btn === 'q') { u.open = false; u.mode = u.mode === 'q' ? 'live' : 'q'; return u.mode === 'q' ? this._qItem() : null; }
+    if (btn === 'playback') { u.open = false; u.mode = u.mode === 'play' ? 'live' : 'play'; u.play = app.shots.length - 1; return null; }
     if (btn === 'delete' && u.mode === 'play' && app.shots.length) { app.shots.splice(u.play, 1); u.play = Math.min(u.play, app.shots.length - 1); return null; }
     if (btn === 'focus-stick' && u.mode !== 'menu' && u.mode !== 'q') { app.recentre && app.recentre(); return null; }
     const arrow = btn === 'selector' ? dir : null;
@@ -150,7 +152,7 @@
     if (u.mode === 'play') {
       if (arrow === 'left') u.play = Math.max(0, u.play - 1);
       if (arrow === 'right') u.play = Math.min(app.shots.length - 1, u.play + 1);
-      if (btn === 'menu-ok') { u.mode = 'menu'; u.set = 'playback'; u.tab = 0; u.row = 0; u.col = 'items'; return this.current().item; }
+      if (btn === 'menu-ok') { u.mode = 'menu'; u.set = 'playback'; u.tab = 0; u.row = 0; u.col = 'items'; u.open = false; return this.current().item; }
       if (btn === 'disp-back') u.disp = (u.disp + 1) % 2;
       return null;
     }
@@ -204,7 +206,8 @@
       }
       if (arrow === 'left') u.col = 'tabs';
       if (u.col === 'folders') { // in the list of folders, ▶ or MENU/OK opens the highlighted one
-        if (go) { u.col = 'items'; u.row = 0; }
+        // Going back in lands on the setting the cursor came out from, or the first one.
+        if (go) { u.col = 'items'; if (u.row >= this.current().tab.items.length) u.row = 0; }
         return this.current().item;
       }
     }
