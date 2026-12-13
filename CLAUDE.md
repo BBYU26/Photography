@@ -1,15 +1,15 @@
 # Working on this repository
 
-This file is for Claude Code sessions. Since 13 December 2026, Bobby works on this repository from
-Claude Code cloud sessions, not from his laptop. A cloud session gets nothing from the laptop: no
-user-level instructions, no memory, and none of the laptop's skills (skills Bobby turns on at claude.ai
-do load). So everything a session needs is in this repository.
-Read [HANDOVER.md](HANDOVER.md) once, at the start of the first session. It holds the state of the work
-at the move, the open items and the cloud set-up.
+This file is for Claude Code sessions. The project is built in Claude Code cloud sessions: this
+repository is the whole working space. (Until 13 December 2026 it was built on Bobby's laptop.) A cloud
+session brings no user-level instructions, no memory and no local skills (skills Bobby turns on at
+claude.ai do load), so everything a session needs is in this repository.
 
 Where the rest is:
-- [README.md](README.md): the folders, the checks and what stays off GitHub.
-- [PLAN.md](PLAN.md): the lessons, the decisions and the accuracy rules.
+- [README.md](README.md): the folders, the checks, setting up the cloud environment and what stays off
+  GitHub.
+- [PLAN.md](PLAN.md): where things stand, the lessons, the decisions, the known issues and the accuracy
+  rules.
 - [trainer/DATA-FORMAT.md](trainer/DATA-FORMAT.md): every data file's format, and the writing style.
 - [trainer/app/scenes/README.md](trainer/app/scenes/README.md): how to write an effects-lab scene.
 
@@ -29,7 +29,9 @@ Where the rest is:
 ## Every change
 
 1. Never commit to `main` or push to it. Make a branch (`feat/…`, `fix/…`, `chore/…`) and open a pull
-   request. Leave it open: Bobby merges it, and a merge to `main` publishes the site.
+   request. Use these names even when the cloud session starts you on a `claude/…` branch: leave that
+   one unused. Open an ordinary pull request, not a draft. Leave it open: Bobby merges it, and a merge
+   to `main` publishes the site.
 2. Assign the pull request to BBYU26 and give it at least one existing label (`enhancement`, `bug` or
    `documentation`). Give it a clear title and a full description.
 3. Commit as `Bobby Yu <127560404+BBYU26@users.noreply.github.com>`, never with another address. End
@@ -65,13 +67,16 @@ Where the rest is:
 
 ## In a cloud session
 
-Repo-local git settings don't travel, and a cloud session's default git identity isn't Bobby's. So set
-the identity at the start of each session:
+Repo-local git settings don't travel, and a cloud session's default git identity is Claude's, not
+Bobby's. So set the identity at the start of each session:
 
 ```sh
 git config user.name "Bobby Yu"
 git config user.email "127560404+BBYU26@users.noreply.github.com"
 ```
+
+The cloud's own git settings also sign every commit with the cloud's key (checked 13 Dec 2026). That's
+expected: the signature holds no email address, and the author and committer are still Bobby.
 
 The cloud blocks the GitHub CLI's GraphQL calls, so `gh pr create`, `gh pr view` and `gh issue` fail.
 The REST API works. Write the description to a file outside the repository first, then:
@@ -92,22 +97,31 @@ git reports an object-format mismatch, stop and tell Bobby; don't copy files int
 
 If a command can't reach a website (curl says `CONNECT tunnel failed, response 403`, or Chrome says
 `net::ERR_TUNNEL_CONNECTION_FAILED`), the host isn't on the environment's allowed list. Ask Bobby to add
-it (HANDOVER.md, "Setting up the cloud environment").
+it (README.md, "Setting up the cloud environment").
 
 ## Testing in a browser
 
-The page is static: open `trainer/index.html` in headless Chrome. The cloud image has Chrome at
-`/usr/bin/google-chrome`, also given in `$CHROME_PATH`. Cloud sessions run as root, and Chrome refuses
-to run as root without `--no-sandbox`. A starting point, not yet tried in the cloud:
+There is no claude.ai copy of the trainer, and sessions don't make claude.ai artifacts for this
+project. Check the work in this repository, in a headless browser, and on the live site,
+https://camera.bobbyyu.me.
+
+The page is static: open `trainer/index.html` in headless Chrome. `$CHROME_PATH` (`/usr/bin/google-chrome`)
+is a small script that starts the cloud's pre-installed Chromium. Chrome needs `--no-sandbox` when run
+as root, as cloud sessions are. This works in the cloud (checked 13 Dec 2026):
 
 ```sh
 "$CHROME_PATH" --headless=new --no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader \
-  --force-prefers-reduced-motion --virtual-time-budget=8000 --window-size=1350,660 \
-  --screenshot=/tmp/shot.png "file://$PWD/trainer/index.html#lab"
+  --disable-component-update --force-prefers-reduced-motion --virtual-time-budget=8000 \
+  --window-size=1350,660 --screenshot=/tmp/shot.png "file://$PWD/trainer/index.html#lab"
 ```
 
+- Chrome prints error lines about dbus and the GPU. They're harmless.
+- For scripted checks (element positions, clicking through the views, timing a slider drag), use
+  Playwright. It is pre-installed: `require('playwright')` works from any directory, and
+  `chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })` draws WebGL.
+  Don't install another copy: it won't find the browser.
 - three.js comes from cdnjs.cloudflare.com and the fonts from Google Fonts. Without network access to
-  those hosts the 3D camera stays empty. HANDOVER.md lists the hosts to allow.
+  those hosts the 3D camera stays empty. README.md lists the hosts to allow.
 - WebGL needs `--use-angle=swiftshader --enable-unsafe-swiftshader` when there is no GPU.
 - `--force-prefers-reduced-motion` stops the 3D view from animating, so screenshots repeat exactly.
 - `requestAnimationFrame` never runs under `--dump-dom`, so anything drawn in an animation frame is
@@ -115,12 +129,20 @@ to run as root without `--no-sandbox`. A starting point, not yet tried in the cl
 - A screenshot of a scrolled page comes out blank. To check layout, such as the sticky header or the
   phone lab picture, read element positions with `getBoundingClientRect` from a script instead. Use
   `--window-size=390,844` for a phone.
-- To look at effects-lab pictures, a small harness page next to `index.html` can load
-  `app/exposure.js`, `app/lab.js` and the scene files. It then calls
+- To look at effects-lab pictures, a small harness page can load `app/exposure.js`, `app/lab.js` and
+  the scene files. Keep it in a scratch folder outside the repository and load the files by their full
+  `file://` paths, so it can't be committed by mistake. It then calls
   `new Lab(canvas).render({ scene, focal, n, t, iso, error, focus, support, filter })`, which takes the
   settings `main.js` passes. `error` is the exposure error in stops (0 for a correct exposure) and must
   be a number, or the picture comes out black. Add `{ fast: true }` as a second argument for the
   half-size picture drawn while a slider is dragged.
+
+How the work has been checked so far, to keep the same standard:
+- Each new lab scene was looked at as a contact sheet: six pictures side by side, covering the
+  settings in the scenes README, "Checking a scene". Zoom and aperture drags were timed.
+- Phone-width layout was checked from element positions.
+- The 3D model was checked twice against the manual's parts diagrams.
+- Every sentence in the Care tab was fact-checked against its source.
 
 ## Code notes that aren't obvious
 

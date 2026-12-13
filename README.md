@@ -16,7 +16,7 @@ Official guides: the [X-T5 owner's manual](https://fujifilm-dsc.com/en/manual/x-
 | `reference/` | The official manual as plain text, its parts diagrams, and verified notes on the lens, accessories and EXIF tags. Fujifilm's text: private, never publish. |
 | `practice/` | Photos from lesson assignments, one folder per lesson, for debriefs. Private. |
 
-Working on this with Claude Code: `CLAUDE.md` holds the rules every session follows. `HANDOVER.md` says where the work stood when it moved to Claude Code cloud sessions on 13 Dec 2026, and how to set those sessions up.
+The project is built in Claude Code cloud sessions. `CLAUDE.md` holds the rules every session follows; how to set up the cloud environment is below.
 
 ## Opening the trainer
 
@@ -31,6 +31,46 @@ bash tools/check.sh                 # the full gate: syntax, data cross-checks, 
 node tools/photo-stats.js practice  # summary of photos in a folder (add --files for one line per photo)
 bash tools/fetch-manual.sh          # re-download the official manual into reference/manual/ (local only)
 ```
+
+## Setting up the cloud environment
+
+This is done once. Claude Code cloud sessions need it to push branches, open pull requests and test the page.
+
+1. Connect GitHub, if it isn't connected yet. In Claude Code on the web (claude.ai/code), authorize the Claude GitHub App for BBYU26/Photography. Running `/web-setup` in a terminal where `gh` is logged in also works. Then choose the BBYU26/Photography repository.
+2. Allow the sites this project needs. By default the network access is Limited, with "Allow package managers" ticked. That reaches GitHub, the package registries and Google Fonts, but not the sites below. To add them:
+   1. At claude.ai/code, open the environment selector. Hover over the environment's row and click the settings icon that appears on its right.
+   2. Under Network access, keep Limited and leave "Allow package managers" ticked.
+   3. Paste these into the Allowed domains field, one per line:
+
+      ```
+      cdnjs.cloudflare.com
+      fujifilm-dsc.com
+      fujifilm-x.com
+      www.fujifilm-x.com
+      dl.fujifilm-x.com
+      camera.bobbyyu.me
+      ```
+
+   4. Save. The list controls what commands in the session can reach, such as curl and Chrome.
+
+   What they're for: `cdnjs.cloudflare.com` serves three.js, which the 3D camera needs. The four Fujifilm domains serve the manual and Fujifilm's guides. `camera.bobbyyu.me` is for checking the live site.
+
+   To re-check the Care tab's other sources, add these too, when that's needed:
+
+   ```
+   hoyafilter.com
+   snapshot.canon-asia.com
+   cam.start.canon
+   id.canon
+   www.which.co.uk
+   www.fujifilm-houseofphotography.com
+   www.fixationuk.com
+   support.d-imaging.sony.co.jp
+   helpguide.sony.net
+   onlinemanual.nikonimglib.com
+   petapixel.com
+   ```
+3. Nothing else is needed. The project installs no packages and uses no keys or secrets.
 
 ## What stays off GitHub
 
