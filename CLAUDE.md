@@ -88,6 +88,10 @@ gh api repos/BBYU26/Photography/issues/NUMBER/labels -f 'labels[]=enhancement'
 gh api repos/BBYU26/Photography/commits/$(git rev-parse HEAD)/check-runs --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'
 ```
 
+The cloud also refuses to delete branches on GitHub and to change the repository's settings (checked
+13 Dec 2026), so don't try either. They aren't needed: "Automatically delete head branches" is on, so a
+branch disappears from GitHub when Bobby merges its pull request.
+
 CI uses Node 24, but the cloud's default is Node 22. Node 24 is in `/opt/node24/bin`. Put it first on
 `PATH` in the same command: `PATH=/opt/node24/bin:$PATH bash tools/check.sh`.
 

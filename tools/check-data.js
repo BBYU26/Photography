@@ -55,11 +55,15 @@ else {
   const sizes = screenSrc.match(/const SIDE = \d+, ENTRY = (\d+), TOP = (\d+);/);
   if (!sizes) err('app/screen.js: the SIDE, ENTRY, TOP line has changed shape; update check-data.js');
   const fits = sizes ? Math.floor((480 - +sizes[2]) / +sizes[1]) : Infinity;
+  // An icon holding several tabs opens a list of folders, one per tab, which must fit one page of rows.
+  const rows = screenSrc.match(/const ROWS = (\d+);/);
+  if (!rows) err('app/screen.js: the ROWS line has changed shape; update check-data.js');
   MI.icons.forEach(ic => {
     if (iconIds.indexOf(ic.id) !== iconIds.lastIndexOf(ic.id)) err(`menu icon ${ic.id} is listed twice`);
     if (!ic.label || !ic.look) err(`menu icon ${ic.id} needs a label and a look`);
     if (!drawn.includes(ic.id)) err(`menu icon ${ic.id} has no drawing in app/screen.js drawIcon`);
-    if (ic.tabs.length > 1 && (!ic.name || !ic.what || !ic.manual)) err(`menu icon ${ic.id} holds several tabs, so it needs a name, a what and a manual link`);
+    if (ic.tabs.length > 1 && (!ic.name || !ic.title || !ic.what || !ic.manual)) err(`menu icon ${ic.id} holds several tabs, so it needs a name, a title, a what and a manual link`);
+    if (rows && ic.tabs.length > +rows[1]) err(`menu icon ${ic.id} holds ${ic.tabs.length} folders; one page of the screen fits ${rows[1]}`);
     if (!Object.values(MI.columns).some(col => col.includes(ic.id))) err(`menu icon ${ic.id} is in no column`);
     ic.tabs.forEach(t => {
       if (!tabIds.has(t)) err(`menu icon ${ic.id} names unknown tab ${t}`);

@@ -92,8 +92,9 @@ tab in `XT5.menus` must sit under exactly one icon.
   },
   icons: [
     { id: 'iq', label: 'Image quality', look: 'the letters I.Q.', tabs: ['image-quality-tab'] },
-    // An icon holding several tabs (the wrench) also needs name, what and manual:
-    { id: 'setup', label: 'Set-up', look: 'a wrench', name: 'Set-up menus', what: '…', manual: 'menu_setup/', tabs: ['user-setting', …] }
+    // An icon holding several tabs (the wrench) also needs name, title (the heading the camera shows over
+    // its list of folders), what and manual:
+    { id: 'setup', label: 'Set-up', look: 'a wrench', name: 'Set-up menus', title: 'SET UP', what: '…', manual: 'menu_setup/', tabs: ['user-setting', …] }
   ],
   my: 'A note on the MY icon, which the camera shows only once MY MENU has items.'
 }
@@ -105,6 +106,10 @@ tab in `XT5.menus` must sit under exactly one icon.
   the card ("MENU/OK › the icon that shows a wrench").
 - A column holds at most 7 icons, which is what fits the trainer's screen. The camera adds an eighth, MY,
   once MY MENU has items; the trainer doesn't draw it.
+- An icon holding several tabs opens a list of folders, one per tab, as the wrench does on the camera:
+  ▶ or MENU/OK opens a folder, and ◀ or BACK goes back to the list. The folders must fit one page of the
+  screen (8 rows); `tools/check-data.js` checks this. A tab's `name` is what the camera shows on that
+  folder's row.
 
 ## `data/lessons.js`: `XT5.lessons`
 

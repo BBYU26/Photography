@@ -16,9 +16,10 @@ XT5.menuIcons = {
     { id: 'shooting', label: 'Shooting', look: 'a camera', tabs: ['shooting-tab'] },
     { id: 'flash', label: 'Flash', look: 'a lightning bolt', tabs: ['flash-tab'] },
     { id: 'movie', label: 'Movie', look: 'a film camera with two reels', tabs: ['movie-tab'] },
+    // An icon holding several tabs opens a list of folders, one per tab, under the title the camera shows.
     {
-      id: 'setup', label: 'Set-up', look: 'a wrench', name: 'Set-up menus', manual: 'menu_setup/',
-      what: 'Settings for the camera itself rather than for each photo. On the camera they all sit under the one wrench icon, as six sections you page through: the section\'s name is at the top of the screen.',
+      id: 'setup', label: 'Set-up', look: 'a wrench', name: 'Set-up menus', title: 'SET UP', manual: 'menu_setup/',
+      what: 'Settings for the camera itself rather than for each photo. The wrench opens a list of six folders, with SET UP at the top of the screen. Highlight a folder and press ▶ or MENU/OK to see the settings inside it; ◀ takes you back to the list of folders.',
       tabs: ['user-setting', 'sound-setting', 'screen-setting', 'button-dial-setting', 'power-management', 'save-data-setting']
     },
     { id: 'network', label: 'Network/USB', look: 'a wavy line', tabs: ['network-usb-setting'] },

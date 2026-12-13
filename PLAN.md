@@ -81,6 +81,7 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
 - **A lab scene for each preset** (added 13 Dec). Applying a preset opens its own scene in the effects lab, for example a city street for C1 or a conference talk for C7. The lab's sidebar groups the controls, and dragging a slider draws a quicker half-size picture.
 - **Official guides** (added 13 Dec). Buttons in the top bar open the owner's manual and the quick start guide.
 - **Menu icons** (added 13 Dec, separate from the lessons). The camera's MENU shows a column of icons, not tab names, so the trainer's menu now has the same icons in the same order, each with its name underneath. Highlight an icon (◀ from the menu, or tap it) and the card says what that tab is for and what each setting in it does, with a link to each one. The wrench holds the six set-up tabs, as on the camera, and the playback menu shows a shorter column: playback, wrench and network. Each item's card also shows which icon it sits under. The language item (言語/LANG.) was added to USER SETTING.
+- **Set-up folders** (13 Dec, from Bobby's photo of the camera). The wrench now opens a list of six folders titled SET UP, as the camera does, instead of paging through six tabs. ▶ or MENU/OK opens a folder, ◀ or BACK goes back to the list, and each folder has its own card. Three folders took the camera's names: SOUND SET-UP, SCREEN SET-UP and SAVE DATA SET-UP.
 
 ## Check on the camera (things the manual text could not settle)
 
@@ -94,7 +95,8 @@ When Bobby checks one of these on the camera, update the 3D model or the explain
 - Whether USB CARD READER mounts the card on Linux (the manual covers only Windows and macOS).
 - Which Neewer grip it is, and whether the battery door opens with it fitted.
 - Whether the filter has a front thread, and whether the lens hood fits over it at 18 mm.
-- The menu's icon column: how you move between the six set-up sections under the wrench (the trainer pages through them in order), whether a MY icon shows while MY MENU is empty, and whether firmware 4.32 still labels the language item 言語/LANG.
+- The set-up folders under the wrench: what the title says once you are inside a folder (the trainer shows the folder's name), whether ◀ and BACK both go back to the list of folders, and where ▲ and ▼ go past the first or last folder (the trainer runs on into the next icon's settings).
+- The menu's icon column: whether a MY icon shows while MY MENU is empty, and whether firmware 4.32 still labels the language item 言語/LANG.
 
 ## Known issues (noted in reviews, not fixed yet)
 

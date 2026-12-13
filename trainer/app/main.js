@@ -238,10 +238,13 @@
     if (link) bits.push(`<a href="${esc(link)}" target="_blank" rel="noopener">${link.includes('fujifilm-dsc') ? 'Official manual page' : 'Official page'} ↗</a>`);
     return bits.length ? `<p class="meta">${bits.join(' · ')}</p>` : '';
   }
-  // What the camera screen has highlighted: an icon in the menu's icon column, or a menu item.
+  // What the camera screen has highlighted: an icon in the menu's icon column, a folder under the
+  // wrench, or a menu item.
   function showFromScreen(item) {
-    const u = screen.ui;
-    if (u.mode === 'menu' && u.col === 'tabs' && !u.open) showMenuIcon(); else showItem(item.id, true);
+    const u = screen.ui, inMenu = u.mode === 'menu' && !u.open;
+    if (inMenu && u.col === 'tabs') showMenuIcon();
+    else if (inMenu && u.col === 'folders') showMenuFolder();
+    else showItem(item.id, true);
   }
   // Small copies of the menu icons in the card, drawn by the same code as the camera screen.
   function paintIcons() {
@@ -254,7 +257,13 @@
   // How to open the menu an icon is in: MENU/OK, or ▶ first for the icon only the playback menu has.
   const menuKey = ic => !X.menuIcons || X.menuIcons.columns.shooting.includes(ic.id) ? 'MENU/OK' : '▶, then MENU/OK';
   const iconCanvas = (ic, size) => ic.id ? `<canvas class="micon${size < 60 ? ' sm' : ''}" width="${size}" height="${size}" data-icon="${esc(ic.id)}" aria-hidden="true"></canvas>` : '';
+  // A tab's settings, each with what it does and a link to its own card. They fold away, so the wrench's
+  // card stays short.
+  const settingsList = (t, open) => `<details class="mlist"${open ? ' open' : ''}><summary>What each of its ${t.items.length} settings does</summary>`
+    + `<dl class="mlist">${t.items.map(it => `<dt><button class="linkish" data-goto="${esc(it.id)}">${esc(it.name)}</button></dt><dd>${esc(it.what || '')}</dd>`).join('')}</dl></details>`;
+  const bindGoto = () => document.querySelectorAll('#card [data-goto]').forEach(b => b.addEventListener('click', () => showItem(b.dataset.goto)));
   // The card for the highlighted icon: what its tab holds, and each item in it with what the item does.
+  // For the wrench, each of its folders: the folder the cursor is in starts open.
   function showMenuIcon() {
     const g = screen.currentGroup(); if (!g) return;
     const ic = g.icon, one = g.tabs.length === 1, t0 = g.tabs[0];
@@ -262,27 +271,38 @@
     let h = `<h2 class="mihead">${iconCanvas(ic, 88)}<span>${esc(one ? t0.name : ic.name || ic.label)}</span></h2>`;
     h += `<p class="path">${esc(menuKey(ic))} › the icon that shows ${esc(ic.look)}</p>`;
     if (!one && ic.what) h += `<p>${esc(ic.what)}</p>`;
-    // Each tab's settings fold away, so the wrench's six tabs stay short: the tab the cursor is in starts open.
     const first = screen.firstTab(screen.groupIndex());
     g.tabs.forEach((t, i) => {
       if (!one) h += `<h3>${esc(t.name)}</h3>`;
       if (t.what) h += `<p>${esc(t.what)}</p>`;
-      h += `<details class="mlist"${one || first + i === screen.ui.tab ? ' open' : ''}><summary>What each of its ${t.items.length} settings does</summary>`
-        + `<dl class="mlist">${t.items.map(it => `<dt><button class="linkish" data-goto="${esc(it.id)}">${esc(it.name)}</button></dt><dd>${esc(it.what || '')}</dd>`).join('')}</dl></details>`;
+      h += settingsList(t, one || first + i === screen.ui.tab);
     });
     if (X.menuIcons && X.menuIcons.my && screen.ui.set !== 'playback') h += `<p class="note">${esc(X.menuIcons.my)}</p>`;
     const link = one ? t0.manual : ic.manual;
     h += meta(null, link ? MANUAL + link : null);
-    $('#card').innerHTML = h; paintIcons();
-    document.querySelectorAll('#card [data-goto]').forEach(b => b.addEventListener('click', () => showItem(b.dataset.goto)));
+    $('#card').innerHTML = h; paintIcons(); bindGoto();
+  }
+  // The card for the highlighted folder under the wrench: what the folder is for, and its settings.
+  function showMenuFolder() {
+    const g = screen.currentGroup(), t = screen.current().tab; if (!g || !t) return;
+    model && model.highlight('lcd');
+    let h = `<h2 class="mihead">${iconCanvas(g.icon, 88)}<span>${esc(t.name)}</span></h2>`;
+    h += `<p class="path">${esc(menuKey(g.icon))} › <button class="linkish" data-icon-card>${iconCanvas(g.icon, 44)}${esc(g.icon.label)}</button> › ${esc(t.name)}</p>`;
+    if (t.what) h += `<p>${esc(t.what)}</p>`;
+    h += settingsList(t, true);
+    h += meta(null, t.manual ? MANUAL + t.manual : null);
+    $('#card').innerHTML = h; paintIcons(); bindGoto();
+    $('#card [data-icon-card]').addEventListener('click', () => { screen.goTo(t.items[0].id); screen.ui.col = 'tabs'; screenDirty = true; showMenuIcon(); });
   }
   function showItem(id, fromScreen) {
     const e = ITEMS[id]; if (!e) return;
     const it = e.item, cur = app.valueOf(it), ic = ICON_OF[e.tab.id];
     if (!fromScreen) { screen.goTo(id); screenDirty = true; }
     model && model.highlight('lcd');
-    // Where it is on the camera: MENU/OK, then the icon (a tap opens the icon's card), then the tab.
-    const where = ic ? `${esc(menuKey(ic))} › <button class="linkish" data-icon-card="${esc(id)}">${iconCanvas(ic, 44)}${esc(ic.label)}</button> › ${esc(e.tab.name)}` : `${esc(e.menu.name)} › ${esc(e.tab.name)}`;
+    // Where it is on the camera: MENU/OK, then the icon (a tap opens the icon's card), then the tab, which
+    // under the wrench is a folder (a tap opens the folder's card).
+    const tabName = ic && ic.tabs.length > 1 ? `<button class="linkish" data-folder-card>${esc(e.tab.name)}</button>` : esc(e.tab.name);
+    const where = ic ? `${esc(menuKey(ic))} › <button class="linkish" data-icon-card="${esc(id)}">${iconCanvas(ic, 44)}${esc(ic.label)}</button> › ${tabName}` : `${esc(e.menu.name)} › ${esc(e.tab.name)}`;
     let h = `<h2>${esc(it.name)}</h2><p class="path">${where}</p>`;
     if (it.what) h += `<p>${esc(it.what)}</p>`;
     if (it.options && it.options.length) {
@@ -298,6 +318,8 @@
     $('#card').innerHTML = h; bindTry(); paintIcons();
     const back = $('#card [data-icon-card]');
     if (back) back.addEventListener('click', () => { screen.goTo(id); screen.ui.col = 'tabs'; screenDirty = true; showMenuIcon(); });
+    const folder = $('#card [data-folder-card]');
+    if (folder) folder.addEventListener('click', () => { screen.goTo(id); screen.ui.col = 'folders'; screenDirty = true; showMenuFolder(); });
   }
   function afterMenuChange(id) {
     screenDirty = true;
