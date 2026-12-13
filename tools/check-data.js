@@ -10,6 +10,8 @@ const sceneFiles = [...html.matchAll(/<script[^>]* src="(app\/scenes\/[a-z0-9-]+
 const sceneIds = [], sceneFileErrors = [], focusGiven = {};
 // A scene file on disk that index.html does not load would never appear in the lab.
 require('fs').readdirSync(T('app/scenes')).filter(f => f.endsWith('.js')).forEach(f => { if (!sceneFiles.includes('app/scenes/' + f)) sceneFileErrors.push(`app/scenes/${f} is not loaded by index.html`); });
+// The same for the data files: this script loads them itself, so it would not notice index.html dropping one.
+const dataFileErrors = require('fs').readdirSync(T('data')).filter(f => f.endsWith('.js') && !html.includes(`<script src="data/${f}"></script>`)).map(f => `data/${f} is not loaded by index.html`);
 const addScene = globalThis.Lab.addScene;
 // addScene quietly falls back to the first target for a bad default focus: keep what the author wrote.
 globalThis.Lab.addScene = def => { sceneIds.push(def.id); focusGiven[def.id] = def.focus; return addScene(def); };
@@ -47,9 +49,12 @@ if (!MI) err('data/menu-icons.js: XT5.menuIcons is missing');
 else {
   const allTabs = Object.values(X.menus).flatMap(m => m.tabs), tabIds = new Set(allTabs.map(t => t.id));
   const iconIds = MI.icons.map(ic => ic.id), under = {};
-  const drawn = [...screenSrc.match(/function drawIcon[\s\S]*?\n  }\n/)[0].matchAll(/case '([a-z-]+)':/g)].map(m => m[1]);
-  const [, entry, top] = screenSrc.match(/const SIDE = \d+, ENTRY = (\d+), TOP = (\d+);/).map(Number);
-  const fits = Math.floor((480 - top) / entry);
+  const drawBody = screenSrc.match(/function drawIcon[\s\S]*?\n  }\n/);
+  const drawn = drawBody ? [...drawBody[0].matchAll(/^\s*case '([a-z-]+)':/gm)].map(m => m[1]) : [];
+  if (!drawBody) err('app/screen.js: drawIcon not found, so the menu icons can\'t be checked');
+  const sizes = screenSrc.match(/const SIDE = \d+, ENTRY = (\d+), TOP = (\d+);/);
+  if (!sizes) err('app/screen.js: the SIDE, ENTRY, TOP line has changed shape; update check-data.js');
+  const fits = sizes ? Math.floor((480 - +sizes[2]) / +sizes[1]) : Infinity;
   MI.icons.forEach(ic => {
     if (iconIds.indexOf(ic.id) !== iconIds.lastIndexOf(ic.id)) err(`menu icon ${ic.id} is listed twice`);
     if (!ic.label || !ic.look) err(`menu icon ${ic.id} needs a label and a look`);
@@ -63,7 +68,10 @@ else {
     });
   });
   Object.entries(MI.columns).forEach(([k, col]) => {
-    col.forEach(id => { if (!iconIds.includes(id)) err(`menu column ${k} names unknown icon ${id}`); });
+    col.forEach((id, i) => {
+      if (!iconIds.includes(id)) err(`menu column ${k} names unknown icon ${id}`);
+      if (col.indexOf(id) !== i) err(`menu column ${k} lists icon ${id} twice`);
+    });
     if (col.length > fits) err(`menu column ${k} has ${col.length} icons; the screen fits ${fits}`);
   });
   allTabs.forEach(t => {
@@ -125,6 +133,7 @@ X.presets.forEach(p => {
 
 // Lab scenes: unique ids, sensible layers and targets, and every preset points at a real scene.
 sceneFileErrors.forEach(m => err(`scene file ${m}`));
+dataFileErrors.forEach(m => err(m));
 const SC = globalThis.Lab.SCENES;
 sceneIds.forEach((id, i) => { if (sceneIds.indexOf(id) !== i) err(`scene id ${id} is registered twice`); });
 SC.forEach(s => {

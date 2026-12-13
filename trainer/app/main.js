@@ -338,6 +338,8 @@
   document.addEventListener('keydown', e => {
     if (!location.hash.startsWith('#camera') && location.hash) return;
     if (e.target.closest('input,textarea,select')) return;
+    // Enter and Space on a focused button, link or fold-out belong to it, not to the camera.
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button,summary,a')) return;
     const k = { ArrowUp: ['selector', 'up'], ArrowDown: ['selector', 'down'], ArrowLeft: ['selector', 'left'], ArrowRight: ['selector', 'right'], Enter: ['menu-ok'], Escape: ['disp-back'], Backspace: ['disp-back'], q: ['q'], p: ['playback'], ' ': ['shutter-button'] }[e.key];
     if (k) { e.preventDefault(); pressButton(k[0], k[1]); }
   });

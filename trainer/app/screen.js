@@ -92,8 +92,11 @@
   };
 
   // Open the menu on a given item (used when a lesson or preset says "show me").
+  // The set-up and network tabs are in both menus, so look in the open menu first: a link from a card
+  // then stays in the playback menu when that's the one showing.
   Screen.prototype.goTo = function (id) {
-    for (const set of ['shooting', 'playback']) {
+    const was = this.ui.set, sets = this.ui.mode === 'menu' && was === 'playback' ? ['playback', 'shooting'] : ['shooting', 'playback'];
+    for (const set of sets) {
       this.ui.set = set;
       const tabs = this.tabs();
       for (let ti = 0; ti < tabs.length; ti++) {
@@ -101,7 +104,7 @@
         if (ri >= 0) { Object.assign(this.ui, { mode: 'menu', tab: ti, row: ri, col: 'items', open: false }); return tabs[ti].items[ri]; }
       }
     }
-    this.ui.set = 'shooting';
+    this.ui.set = was;
     return null;
   };
 
@@ -197,7 +200,7 @@
       }
       // A click on an icon highlights it (its card says what it holds); a second click goes into its tab.
       if (px < SIDE) {
-        const gi = Math.floor((py - TOP) / ENTRY);
+        const gi = Math.floor((py - TOP) / this._entry());
         if (gi >= 0 && gi < this.groups().length) {
           if (gi === this.groupIndex() && u.col === 'tabs') u.col = 'items';
           else { if (gi !== this.groupIndex()) { u.tab = this.firstTab(gi); u.row = 0; } u.col = 'tabs'; }
@@ -300,9 +303,11 @@
     const x = this.x; x.font = `${weight || 600} ${size}px ${FONT}`;
     if (x.measureText(s).width <= maxW) return s;
     let n = s.length - 1;
-    while (n > 1 && x.measureText(s.slice(0, n) + '…').width > maxW) n--;
-    return s.slice(0, n) + '…';
+    while (n > 1 && x.measureText(s.slice(0, n).trimEnd() + '…').width > maxW) n--;
+    return s.slice(0, n).trimEnd() + '…';
   };
+  // Height of each icon in the column: shrinks only if a column would not fit (it can't with the icon data).
+  Screen.prototype._entry = function () { return Math.min(ENTRY, Math.floor((H - TOP) / Math.max(1, this.groups().length))); };
 
   Screen.prototype._menu = function () {
     const x = this.x, u = this.ui, app = this.app, tabs = this.tabs(), tab = tabs[u.tab];
@@ -310,11 +315,12 @@
     x.fillStyle = '#0e0e0f'; x.fillRect(0, 0, W, H);
     // The icon column, as on the camera, with each icon's name under it (the camera shows the icons only).
     x.fillStyle = '#1b1b1d'; x.fillRect(0, 0, SIDE, H);
+    const eh = this._entry(), k = eh / ENTRY;
     groups.forEach((g, i) => {
-      const y = TOP + i * ENTRY, sel = i === gi, bg = sel ? (u.col === 'tabs' ? ACCENT : '#3a3a3e') : '#1b1b1d';
-      if (sel) { x.fillStyle = bg; x.fillRect(0, y, SIDE, ENTRY - 4); }
-      drawIcon(x, g.icon.id, SIDE / 2, y + 20, 28, '#fff', bg);
-      this._text(this._fit(g.icon.label, SIDE - 6, 19, 600), SIDE / 2, y + 44, 19, sel ? '#fff' : '#d0d0d4', 'center', 600);
+      const y = TOP + i * eh, sel = i === gi, bg = sel ? (u.col === 'tabs' ? ACCENT : '#3a3a3e') : '#1b1b1d';
+      if (sel) { x.fillStyle = bg; x.fillRect(0, y, SIDE, eh - 4); }
+      drawIcon(x, g.icon.id, SIDE / 2, y + 20 * k, 28 * k, '#fff', bg);
+      this._text(this._fit(g.icon.label, SIDE - 6, 19 * k, 600), SIDE / 2, y + 44 * k, 19 * k, sel ? '#fff' : '#d0d0d4', 'center', 600);
     });
     if (!tab) return;
     const pages = Math.max(1, Math.ceil(tab.items.length / ROWS)), page = Math.floor(u.row / ROWS);
@@ -330,8 +336,10 @@
       if (sel) { x.fillStyle = u.col === 'items' ? ACCENT : '#2c2c30'; x.fillRect(X0, y + 2, W - X0 - 4, 44); }
       const v = app.valueOf(it), nx = X0 + 12;
       let right = W - 18;
-      if (v) {
-        const vs = this._fit(v, 170, 20, 500);
+      if (v) { // the value gets whatever the name leaves free, and at least 170 px
+        x.font = `600 24px ${FONT}`;
+        const room = Math.max(170, right - nx - x.measureText(it.name).width - 16);
+        const vs = this._fit(v, room, 20, 500);
         this._text(vs, right, y + 24, 20, sel ? '#fff' : '#9fd0ff', 'right', 500);
         right -= x.measureText(vs).width + 16;
       }
