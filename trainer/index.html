@@ -55,9 +55,12 @@ nav a[aria-current=page]{color:#fff;border-color:var(--accent)}
 .lcdwrap{position:relative}
 .where{position:absolute;left:8px;top:11%;background:rgba(0,0,0,.7);color:#ffd36a;font:600 12px/1.2 "Barlow Semi Condensed",sans-serif;padding:3px 7px;border-radius:5px;pointer-events:none}
 .where:empty{display:none}
-.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-.pad button{background:#2a2a2e;color:#f0f0ee;border:0;border-radius:8px;min-height:44px;font-weight:700;font-size:15px}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.pad button{background:#222226;color:#f0f0ee;border:0;border-radius:8px;min-height:44px;font-weight:700;font-size:15px}
 .pad button:hover{background:#3a3a40}
+.pad .dir{background:#34343a;font-size:20px}
+.pad .ok{background:#34343a;box-shadow:inset 0 0 0 2px #8a8a92;border-radius:22px}
+.pad .dir:hover,.pad .ok:hover{background:#46464e}
 .pad .shut{background:var(--accent)}
 .card h2{font-size:30px;line-height:1.05;margin:0 0 4px}
 .card .path{color:var(--muted);font-size:15px;margin:0 0 10px}
@@ -211,10 +214,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
     <aside class="side">
       <div class="screen">
         <div class="lcdwrap"><canvas id="lcd" width="720" height="480" aria-label="Camera screen"></canvas><span class="where" id="where"></span></div>
+        <!-- Laid out like the back of the camera: the selector's four arrows in a cross round MENU/OK, with
+             the other buttons in the corners near where they sit on the X-T5. -->
         <div class="pad" id="pad">
-          <button data-b="menu-ok">MENU/OK</button><button data-b="disp-back">DISP/BACK</button><button data-b="q">Q menu</button><button data-b="playback">▶ Play</button>
-          <button data-b="selector" data-d="left" aria-label="Selector left">◀</button><button data-b="selector" data-d="up" aria-label="Selector up">▲</button><button data-b="selector" data-d="down" aria-label="Selector down">▼</button><button data-b="selector" data-d="right" aria-label="Selector right">▶</button>
-          <button data-b="delete">Delete</button><button data-b="focus-stick">Stick</button><button data-b="view-mode">View mode</button><button data-b="shutter-button" class="shut">Shutter</button>
+          <button data-b="focus-stick">Focus stick</button><button data-b="view-mode">View mode</button><button data-b="shutter-button" class="shut">Shutter</button>
+          <button data-b="playback">Playback</button><button data-b="selector" data-d="up" class="dir" aria-label="Selector up">▲</button><button data-b="q">Q menu</button>
+          <button data-b="selector" data-d="left" class="dir" aria-label="Selector left">◀</button><button data-b="menu-ok" class="ok">MENU/OK</button><button data-b="selector" data-d="right" class="dir" aria-label="Selector right">▶</button>
+          <button data-b="disp-back">DISP/BACK</button><button data-b="selector" data-d="down" class="dir" aria-label="Selector down">▼</button><button data-b="delete">Delete</button>
         </div>
       </div>
       <article class="card" id="card" aria-live="polite"></article>
