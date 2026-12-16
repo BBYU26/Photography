@@ -432,8 +432,15 @@
       if (k === 'iso') { if (on) st.isoDial = String(ISO_STOPS[nearestIdx(ISO_STOPS, r.iso, x => x)]); else st.isoDial = 'A'; }
       changed();
     }));
-    // The button hides itself once all three are on A, so move keyboard focus to the shutter's A toggle.
-    $('#lab-all-a').addEventListener('click', () => { st.shutterDial = 'A'; st.apertureSwitch = 'A'; st.isoDial = 'A'; changed(); side.querySelector('[data-tog="shutter"]').focus(); });
+    // The button hides itself once all three are on A, so move keyboard focus to the shutter's A toggle,
+    // scrolled clear of the sticky header and (in one column) the pinned lab picture.
+    $('#lab-all-a').addEventListener('click', () => {
+      st.shutterDial = 'A'; st.apertureSwitch = 'A'; st.isoDial = 'A'; changed();
+      const tog = side.querySelector('[data-tog="shutter"]'); tog.focus({ preventScroll: true });
+      const cover = Math.max(...['header', '.labpic'].map(s => { const e = $(s); return e && getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0; }));
+      const r = tog.getBoundingClientRect();
+      if (r.top < cover + 8 || r.bottom > innerHeight) window.scrollBy(0, r.top - cover - 8);
+    });
     side.querySelectorAll('[data-sl] input').forEach(inp => {
       const id = inp.parentElement.dataset.sl;
       inp.addEventListener('pointerdown', e => { if (e.button === 0) labDrag = true; });
@@ -516,12 +523,14 @@
     if (bad) {
       // Which settings on A are stuck at a limit, which are set by hand, and which way to move them.
       const stuck = [], hand = [], fix = [];
-      if (autoI && dark && r.iso >= isoMax) { stuck.push(`auto ISO has reached its limit, ISO ${isoMax} (${st.autoIso})`); if (raiseLimit) fix.push('a higher Auto ISO limit'); }
+      if (autoI && dark && r.iso >= isoMax) { stuck.push(`auto ISO has reached its limit (ISO ${isoMax}, ${st.autoIso})`); if (raiseLimit) fix.push('a higher Auto ISO limit'); }
       if (autoI && !dark && r.iso <= 125) stuck.push('auto ISO can\'t go below 125');
       if (autoN && dark && r.n <= wide) stuck.push(`the aperture is already as wide as it goes at ${st.focal} mm (f/${wide})`);
       if (autoN && !dark && r.n >= E.LENS.minN) stuck.push('the aperture is already as small as it goes (f/22)');
       if (autoT && dark && r.t >= 30) stuck.push('on A the shutter stays open for 30 seconds at most');
-      if (autoT && !dark && r.t <= 1 / 8000) stuck.push('the shutter can\'t go faster than 1/8000 s');
+      if (autoT && !dark && r.t <= 1 / 8000) stuck.push('the mechanical shutter can\'t go faster than 1/8000 s');
+      // In P the rear dial's program shift can push the aperture to one end: undoing it helps if it went the wrong way.
+      if (r.mode === 'P' && (dark ? st.shift > 0 : st.shift < 0)) fix.push('setting program shift back to 0 (rear dial)');
       if (!autoT) { hand.push(`the shutter (${sayT(r.shutterLabel)})`); if (dark ? r.t < 30 : r.t > 1 / 8000) fix.push(dark ? 'a slower shutter' : 'a faster shutter'); }
       if (!autoN) { hand.push(`the aperture (f/${r.n})`); if (dark ? r.n > wide : r.n < E.LENS.minN) fix.push(dark ? 'a wider aperture (smaller f-number)' : 'a smaller aperture (bigger f-number)'); }
       if (!autoI) { hand.push(`ISO (${r.iso})`); if (dark ? r.iso < 12800 : r.iso > 125) fix.push(dark ? 'a higher ISO' : 'a lower ISO'); }
@@ -539,24 +548,39 @@
     // subject streaks. Not when the picture is also too dark: a faster shutter would make that worse, and
     // the paragraph above already says what to change.
     if (autoT && o && !(bad && dark)) {
+      // The moving subject counts only while it is in the picture (zooming in can crop it out).
       const mv = sc.moving, mo = mv ? o.motion[mv.layer] || 0 : 0;
-      const shake = st.support !== 'tripod' && (o.shake || 0) >= 3;
-      const what = shake ? 'avoid camera shake' : mo >= 8 ? `freeze the ${mv.label.toLowerCase()}` : '';
+      const mvL = mv && sc.layers.find(L => L.id === mv.layer), mvKey = mvL && (mvL.target || mvL.id);
+      const mvIn = !mvKey || !sc.targets[mvKey] || lab.targetPoint(mvKey, st.focal, st.scene).inFrame;
+      const lbl = mv ? mv.label.toLowerCase() : '', poss = lbl.endsWith('s') ? `${lbl}'` : `${lbl}'s`;
+      const shake = st.support !== 'tripod' && (o.shake || 0) >= 3, streak = mo >= 8 && mvIn;
+      const what = shake && streak ? `avoid camera shake or freeze the ${lbl}` : shake ? 'avoid camera shake' : streak ? `freeze the ${lbl}` : '';
       if (what) {
         // A faster shutter needs light from somewhere else. What the camera adds by itself once the shutter
-        // is set by hand (aperture on A, ISO on A with at least a stop to go), and what to change by hand.
-        const isoRoom = autoI ? Math.log2(isoMax / r.iso) : 0, auto = [], more = [];
-        if (autoN && r.n > wide) auto.push('opens the aperture');
+        // is set by hand, and what to change by hand. Each needs at least a stop to give, or it isn't offered.
+        const isoRoom = autoI ? Math.log2(isoMax / r.iso) : 0, nRoom = Math.log2((r.n / wide) ** 2), auto = [], more = [];
+        if (autoN && nRoom >= 1) auto.push('opens the aperture');
         if (autoI && isoRoom >= 1) auto.push(`raises ISO (up to ${isoMax})`);
-        if (!autoN && r.n > wide) more.push('open the aperture (smaller f-number)');
+        if (!autoN && nRoom >= 1) more.push('open the aperture (smaller f-number)');
         if (autoI && isoRoom < 1 && st.autoIso !== 'AUTO3') more.push('choose a higher Auto ISO limit');
-        if (!autoI) more.push(r.iso < isoMax ? 'put ISO on A' : r.iso < 12800 ? 'raise ISO' : '');
-        const add = more.filter(Boolean);
-        let s = `On A the camera picked ${sayT(r.shutterLabel)} to get the brightness right, which is too slow to ${what}. If you want it sharp, set a faster shutter yourself.`;
+        if (!autoI) more.push(isoMax / r.iso >= 2 ? 'put ISO on A' : 12800 / r.iso >= 2 ? 'raise ISO' : '');
+        const add = more.filter(Boolean), T = sayT(r.shutterLabel);
+        // With ISO on A and between its floor and its limit, the camera holds Auto ISO's slowest shutter speed
+        // (1/(1.5 × focal length) here, MIN. SHUTTER SPEED: AUTO on the camera) and raises ISO only past it.
+        const atMin = autoI && r.iso > 125 && r.iso < isoMax;
+        let s = atMin ? `With ISO on A, the camera picked ${T}: the slowest speed it allows at ${st.focal} mm before raising ISO. That is too slow to ${what}.`
+          : `On A the camera picked ${T} to get the brightness right, which is too slow to ${what}.`;
+        s += ' If you want it sharp, set a faster shutter yourself.';
         if (auto.length) s += ` The camera then ${list(auto, 'and')} to keep the brightness.`;
         if (add.length) s += ` To make up the light${auto.length ? ' beyond that' : ''}, ${list(add, 'or')}.`;
-        if (!auto.length && !add.length) s += ' Aperture and ISO can\'t add any more light here, so the picture will come out darker.';
-        if (shake) s += st.ois ? ' A tripod also stops shake.' : ' Turning OIS on, or using a tripod, also stops shake.';
+        if (!auto.length && !add.length) s += ' Aperture and ISO can\'t add much more light here, so the picture will come out darker.';
+        if (atMin) s += ' On the camera, ISO AUTO SETTING > MIN. SHUTTER SPEED sets that slowest speed.';
+        if (shake) {
+          // The lab cuts shake by 5 stops (÷32) with OIS on: say so only if that is enough.
+          s += st.ois ? ' A tripod also stops shake' : o.shake / 32 < 3 ? ' Turning OIS on, or using a tripod, also stops shake'
+            : ' OIS alone isn\'t enough at this speed, but a tripod stops shake';
+          s += streak ? `, though not the ${poss} movement.` : '.';
+        }
         paras.push(s);
       }
     }
