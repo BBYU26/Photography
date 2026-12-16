@@ -407,7 +407,7 @@
         ${slider('iso', 'ISO', ISO_STOPS.length, true)}
         <div class="sub" id="lab-autoiso"><span class="sub-label">Auto ISO limit</span>${chips('autoIso', [['AUTO1', 'AUTO1 · 800'], ['AUTO2', 'AUTO2 · 3200'], ['AUTO3', 'AUTO3 · 12800']], st.autoIso)}</div>
         ${slider('comp', 'Exp. comp.', COMP_STOPS.length, false)}
-        <div class="lab-why" id="lab-why" hidden><p id="lab-why-text"></p><button class="chip small" id="lab-all-a">Put shutter, aperture and ISO on A</button></div>
+        <div class="lab-why" id="lab-why" hidden><div id="lab-why-text"></div><button class="chip small" id="lab-all-a">Put shutter, aperture and ISO on A</button></div>
         <p class="note" id="lab-expnote"></p></section>
       <section class="lab-sec"><h3>Lens</h3>
         <div class="sl" data-sl="zoom"><span class="sl-label">Zoom</span><span></span><input type="range" min="18" max="135" step="1" aria-label="Zoom"><output></output></div>
@@ -432,7 +432,8 @@
       if (k === 'iso') { if (on) st.isoDial = String(ISO_STOPS[nearestIdx(ISO_STOPS, r.iso, x => x)]); else st.isoDial = 'A'; }
       changed();
     }));
-    $('#lab-all-a').addEventListener('click', () => { st.shutterDial = 'A'; st.apertureSwitch = 'A'; st.isoDial = 'A'; changed(); });
+    // The button hides itself once all three are on A, so move keyboard focus to the shutter's A toggle.
+    $('#lab-all-a').addEventListener('click', () => { st.shutterDial = 'A'; st.apertureSwitch = 'A'; st.isoDial = 'A'; changed(); side.querySelector('[data-tog="shutter"]').focus(); });
     side.querySelectorAll('[data-sl] input').forEach(inp => {
       const id = inp.parentElement.dataset.sl;
       inp.addEventListener('pointerdown', e => { if (e.button === 0) labDrag = true; });
@@ -490,7 +491,6 @@
     if (atMax) isoBox.querySelector('input').setAttribute('aria-valuetext', `ISO ${r.iso}, set by the camera, at the Auto ISO limit`);
     // On C the rear dial sets the compensation (st.compC, in stops): show that value, dimmed.
     const ci = COMP_STOPS.indexOf(st.compDial), onC = st.compDial === 'C';
-    const compTxt = c => { const s = Math.round(Math.abs(c) * 3), w = Math.floor(s / 3), f = ['', '⅓', '⅔'][s % 3]; return s ? (c > 0 ? '+' : '−') + (w || '') + f : '±0'; };
     set('comp', onC ? nearestIdx(COMP_STOPS, 2 ** (st.compC || 0), v => 2 ** E.compValue(v)) : ci >= 0 ? ci : COMP_STOPS.indexOf('0'), onC ? `C ${compTxt(st.compC || 0)}` : st.compDial === '0' ? '±0' : st.compDial, onC);
     set('zoom', st.focal, `${st.focal} mm`, false);
     $('#lab-autoiso').hidden = st.isoDial !== 'A';
@@ -503,12 +503,16 @@
   // (AUTO1: 800), and the camera fixes the brightness with a slower shutter even when that blurs. When the
   // picture misses the brightness it should have, or the camera's shutter speed blurs it, say why and
   // what would help.
+  // Exposure compensation as the dial reads: +1⅔, −⅓, ±0.
+  function compTxt(c) { const s = Math.round(Math.abs(c) * 3), w = Math.floor(s / 3), f = ['', '⅓', '⅔'][s % 3]; return s ? (c > 0 ? '+' : '−') + (w || '') + f : '±0'; }
+  // A shutter speed inside a sentence: 1/6 s, 30 s, 15 min, B.
+  const sayT = l => l.startsWith('1/') ? `${l} s` : l.endsWith('"') ? `${l.slice(0, -1)} s` : l;
   function renderWhy(r, sc, wide) {
     const box = $('#lab-why'), o = labOut; if (!box) return;
     const autoT = st.shutterDial === 'A', autoN = st.apertureSwitch === 'A', autoI = st.isoDial === 'A';
     const isoMax = E.AUTO_ISO[st.autoIso] || 800, raiseLimit = autoI && r.iso >= isoMax && st.autoIso !== 'AUTO3';
     const list = (a, w) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} ${w} ${a[a.length - 1]}`;
-    const off = r.offTarget, dark = off < 0, bad = Math.abs(off) >= 0.67, bits = [];
+    const off = r.offTarget, dark = off < 0, bad = Math.abs(off) >= 0.67, paras = [];
     if (bad) {
       // Which settings on A are stuck at a limit, which are set by hand, and which way to move them.
       const stuck = [], hand = [], fix = [];
@@ -517,29 +521,47 @@
       if (autoN && dark && r.n <= wide) stuck.push(`the aperture is already as wide as it goes at ${st.focal} mm (f/${wide})`);
       if (autoN && !dark && r.n >= E.LENS.minN) stuck.push('the aperture is already as small as it goes (f/22)');
       if (autoT && dark && r.t >= 30) stuck.push('on A the shutter stays open for 30 seconds at most');
-      if (autoT && !dark && r.t <= 1 / 8000) stuck.push('the shutter can\'t go faster than 1/8000');
-      if (!autoT) { hand.push(`the shutter (${r.shutterLabel})`); if (dark ? r.t < 30 : r.t > 1 / 8000) fix.push(dark ? 'a slower shutter' : 'a faster shutter'); }
+      if (autoT && !dark && r.t <= 1 / 8000) stuck.push('the shutter can\'t go faster than 1/8000 s');
+      if (!autoT) { hand.push(`the shutter (${sayT(r.shutterLabel)})`); if (dark ? r.t < 30 : r.t > 1 / 8000) fix.push(dark ? 'a slower shutter' : 'a faster shutter'); }
       if (!autoN) { hand.push(`the aperture (f/${r.n})`); if (dark ? r.n > wide : r.n < E.LENS.minN) fix.push(dark ? 'a wider aperture (smaller f-number)' : 'a smaller aperture (bigger f-number)'); }
       if (!autoI) { hand.push(`ISO (${r.iso})`); if (dark ? r.iso < 12800 : r.iso > 125) fix.push(dark ? 'a higher ISO' : 'a lower ISO'); }
-      let s = `Too ${dark ? 'dark' : 'bright'} by ${Math.abs(off).toFixed(1)} stops.`;
+      // r.comp is the brightness the camera aims for (0 in M with ISO set by hand, where the dial does nothing).
+      // With compensation set, the Exposure read below counts from the meter, so say what this counts from.
+      const by = `${Math.abs(off).toFixed(1)} stops ${dark ? 'darker' : 'brighter'}`;
+      let s = r.comp ? `The picture is ${by} than your exposure compensation (${compTxt(r.comp)}) asks for.` : `Too ${dark ? 'dark' : 'bright'} by ${Math.abs(off).toFixed(1)} stops.`;
       if (stuck.length) { const t = list(stuck, 'and'); s += ` ${t[0].toUpperCase()}${t.slice(1)}.`; }
       s += hand.length === 3 ? ' Shutter, aperture and ISO are all set by hand, so the camera doesn\'t correct the brightness.'
         : hand.length ? ` You set ${list(hand, 'and')} by hand.` : '';
       if (fix.length) s += ` For ${dark ? 'more' : 'less'} light, try ${list(fix, 'or')}.`;
-      bits.push(s);
+      paras.push(s);
     }
-    // The camera chose a shutter speed that blurs: camera shake, or the scene's moving subject streaks.
-    if (autoT && st.support !== 'tripod' && o) {
+    // The camera chose a shutter speed that blurs: camera shake (hand-held only), or the scene's moving
+    // subject streaks. Not when the picture is also too dark: a faster shutter would make that worse, and
+    // the paragraph above already says what to change.
+    if (autoT && o && !(bad && dark)) {
       const mv = sc.moving, mo = mv ? o.motion[mv.layer] || 0 : 0;
-      const what = (o.shake || 0) >= 3 ? 'hold the camera steady' : mo >= 8 ? `freeze the ${mv.label.toLowerCase()}` : '';
-      // With ISO already at the top Auto limit (AUTO3), a faster shutter can only make the picture darker.
-      const topped = autoI && r.iso >= isoMax && !raiseLimit;
-      if (what) bits.push(`On A the camera picked ${r.shutterLabel} to get the brightness right, which is too slow to ${what}. If you want it sharp, set a faster shutter yourself`
-        + (topped ? '. ISO is already at its highest Auto limit, so the picture will come out darker.'
-          : `${autoI ? (raiseLimit ? ' and choose a higher Auto ISO limit' : '') : ' and put ISO on A'}, so the camera brightens the picture by raising ISO instead.`));
+      const shake = st.support !== 'tripod' && (o.shake || 0) >= 3;
+      const what = shake ? 'avoid camera shake' : mo >= 8 ? `freeze the ${mv.label.toLowerCase()}` : '';
+      if (what) {
+        // A faster shutter needs light from somewhere else. What the camera adds by itself once the shutter
+        // is set by hand (aperture on A, ISO on A with at least a stop to go), and what to change by hand.
+        const isoRoom = autoI ? Math.log2(isoMax / r.iso) : 0, auto = [], more = [];
+        if (autoN && r.n > wide) auto.push('opens the aperture');
+        if (autoI && isoRoom >= 1) auto.push(`raises ISO (up to ${isoMax})`);
+        if (!autoN && r.n > wide) more.push('open the aperture (smaller f-number)');
+        if (autoI && isoRoom < 1 && st.autoIso !== 'AUTO3') more.push('choose a higher Auto ISO limit');
+        if (!autoI) more.push(r.iso < isoMax ? 'put ISO on A' : r.iso < 12800 ? 'raise ISO' : '');
+        const add = more.filter(Boolean);
+        let s = `On A the camera picked ${sayT(r.shutterLabel)} to get the brightness right, which is too slow to ${what}. If you want it sharp, set a faster shutter yourself.`;
+        if (auto.length) s += ` The camera then ${list(auto, 'and')} to keep the brightness.`;
+        if (add.length) s += ` To make up the light${auto.length ? ' beyond that' : ''}, ${list(add, 'or')}.`;
+        if (!auto.length && !add.length) s += ' Aperture and ISO can\'t add any more light here, so the picture will come out darker.';
+        if (shake) s += st.ois ? ' A tripod also stops shake.' : ' Turning OIS on, or using a tripod, also stops shake.';
+        paras.push(s);
+      }
     }
-    box.hidden = !bits.length;
-    $('#lab-why-text').textContent = bits.join(' ');
+    box.hidden = !paras.length;
+    $('#lab-why-text').innerHTML = paras.map(p => `<p>${esc(p)}</p>`).join('');
     $('#lab-all-a').hidden = !bad || (autoT && autoN && autoI);
   }
   function renderReads() {
