@@ -42,9 +42,10 @@ Lab.addScene({
 
 ## Shots
 
-Each shot is a button under the scene's description. Pressing it sets every setting the result depends on,
-so it comes out the same whatever was set before, and shows `why` (labelled as advice) with how to set
-it on the camera. That line is written by `main.js` from `set`, so it always matches the settings.
+Each shot is a button under the scene's description. Pressing it sets the exposure, the lens and how
+the camera is held, so it comes out the same whatever was set before (the UV filter stays as it is), and
+shows `why` (labelled as advice) with how to set it on the camera. That line is written by `main.js`
+from `set`, so it always matches the settings.
 
 `set` takes:
 - `shutter`: a shutter dial position (`'A'`, `'1000'`, `'250X'`, `'15'`, …) or `'T'` with `t`, one of

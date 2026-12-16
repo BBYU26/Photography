@@ -157,8 +157,8 @@
     shots: [
       { id: 'freeze', name: 'Freeze the cyclist', set: { shutter: '500', aperture: 'A', iso: 'A', autoIso: 'AUTO3', focal: 23, focus: 'cyclist' },
         why: '1/500 s freezes someone cycling past. In daylight that is easy. As the light fades the camera raises ISO to keep up, and at night even ISO 12800 leaves the picture far too dark.' },
-      { id: 'soft', name: 'Soft background', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO3', focal: 90, focus: 'subject' },
-        why: 'Zoom in to 90 mm, open the lens fully and focus on the person: the trees behind melt into a soft blur. On this lens, zooming in does more for a soft background than the aperture does.' },
+      { id: 'soft', name: 'Soft background', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO3', focal: 80, focus: 'subject' },
+        why: 'Zoom in to 80 mm, open the lens fully and focus on the person: the trees behind melt into a soft blur. On this lens, zooming in does more for a soft background than the aperture does.' },
       { id: 'deep', name: 'Sharp front to back', set: { shutter: 'A', aperture: 11, iso: 'A', autoIso: 'AUTO3', focal: 18, focus: 'subject' },
         why: 'f/11 at 18 mm, focused on the person 4 m away, keeps everything sharp from the flowers in front to the skyline. In dim light the shutter gets slow, so the cyclist blurs.' }
     ]

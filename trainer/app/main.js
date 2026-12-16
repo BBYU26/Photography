@@ -478,8 +478,9 @@
     changed();
   }
   // Shots: a scene can suggest a few shots to try (`shots` in the scene, see app/scenes/README.md). A shot
-  // sets every setting its result depends on, so it comes out the same whatever was set before. Its button
-  // stays pressed while the settings still match it.
+  // sets the exposure, the lens and how the camera is held, so it comes out the same whatever was set before.
+  // The UV filter is left as it is: it is kit on the lens, not a setting. The button stays pressed while the
+  // settings still match the shot.
   function shotState({ set: q }) {
     const o = { shutterDial: q.shutter, shutterFine: 0, apertureSwitch: q.aperture === 'A' ? 'A' : 'ring', isoDial: String(q.iso),
       compDial: q.comp || '0', shift: 0, focal: q.focal, focus: q.focus, support: q.support || 'hand', ois: q.support !== 'tripod' };

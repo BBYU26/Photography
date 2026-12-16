@@ -326,7 +326,7 @@
     moving: { layer: 'flower', label: 'Flower', speed: 'swaying in a light breeze, about 10 cm/s' },
     shots: [
       { id: 'freeze', name: 'Freeze the flower', set: { shutter: '1000', aperture: 'A', iso: 'A', autoIso: 'AUTO2', focal: 135, focus: 'flower' },
-        why: 'At 135 mm and 50 cm, even a light breeze blurs the flower at ordinary speeds; 1/1000 s freezes it. The sharp zone is only a few millimetres deep, so put the focus point on the middle of the flower.' },
+        why: 'At 135 mm and 50 cm, even a light breeze moves the flower. The C6 preset\'s 1/250 s still leaves a slight blur in this breeze; 1/1000 s freezes it. The sharp zone is only a few millimetres deep, so put the focus point on the middle of the flower.' },
       { id: 'garden', name: 'Show the garden', set: { shutter: 'A', aperture: 8, iso: 'A', autoIso: 'AUTO2', focal: 35, focus: 'clump' },
         why: 'Zoom out to 35 mm and focus on the flower clump at f/8 to show the flowers in their garden. The fence and the house behind stay easy to make out.' }
     ]

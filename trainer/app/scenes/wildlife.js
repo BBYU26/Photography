@@ -278,10 +278,11 @@
     focus: 'bird',
     moving: { layer: 'bird', label: 'Gull', speed: 'flying at about 36 km/h' },
     shots: [
-      { id: 'freeze', name: 'Freeze the gull', set: { shutter: '2000', aperture: 'A', iso: 'A', autoIso: 'AUTO1', comp: '+⅔', focal: 135, focus: 'bird' },
+      { id: 'freeze', name: 'Freeze the gull', set: { shutter: '2000', aperture: 'A', iso: 'A', autoIso: 'AUTO3', comp: '+⅔', focal: 135, focus: 'bird' },
         why: 'The C2 preset: 1/2000 s freezes the wing beats, and +⅔ exposure compensation stops the bright sky making the bird come out too dark.' },
-      { id: 'deer', name: 'Deer behind grass', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO1', focal: 135, focus: 'deer' },
-        why: 'Focus on the deer at 135 mm with the lens fully open: the grass in front melts into a haze instead of hiding the deer. Check that the camera focused on the deer, not the grass.' }
+      // At 135 mm the deer is cut off by the bottom of the picture; at 80 mm all of it shows.
+      { id: 'deer', name: 'Deer by the grass', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO1', focal: 80, focus: 'deer' },
+        why: 'Zoom to 80 mm, open the lens fully and focus on the deer: the tall grass near you turns into a soft haze, so the deer stands out. With grass this close, check that the camera focused on the deer and not the grass.' }
     ]
   });
 })();

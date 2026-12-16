@@ -92,9 +92,9 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
   - Mountain lake: sharp front to back, freeze the splash, softer water.
   - Golden-hour portrait: soft background, person and place.
   - City street: freeze the walker, show the movement.
-  - Lakeside wildlife: freeze the gull, deer behind grass.
+  - Lakeside wildlife: freeze the gull, deer by the grass.
 
-  Each sets shutter, aperture, ISO, auto ISO limit, exposure compensation, zoom, focus and tripod, so it comes out the same whatever was set before. It shows a note labelled as advice, plus how to set it on the camera; that line is written from the same settings. Where a C1–C7 preset covers the shot, the shot uses its dials. Each was checked in the lab, and the notes say what it costs. Sharp cars at night needs ISO 12800 and is still 0.6 stop dark; 1/500 s would be 1.6 stops dark. Freezing the cyclist at night is 2 stops dark. Bright sun keeps the waterfall to 1/60 s, so the note mentions an ND filter, which isn't in the kit. The note changes only when a shot is pressed or the scene changes, so it never moves the sliders while one is dragged.
+  Each sets shutter, aperture, ISO, auto ISO limit, exposure compensation, zoom, focus and tripod, so it comes out the same whatever was set before. The UV filter stays as it is, so the ghosts in night scenes still follow it. It shows a note labelled as advice, plus how to set it on the camera; that line is written from the same settings. Where a C1–C7 preset covers the shot, the shot uses its dials. Each was checked in the lab, and the notes say what it costs. Sharp cars at night needs ISO 12800 and is still 0.6 stop dark; 1/500 s would be 1.6 stops dark. Freezing the cyclist at night is 2 stops dark. Bright sun keeps the waterfall to 1/60 s, so the note mentions an ND filter, which isn't in the kit. The note changes only when a shot is pressed or the scene changes, so it never moves the sliders while one is dragged.
 
 ## Check on the camera (things the manual text could not settle)
 

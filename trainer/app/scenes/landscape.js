@@ -648,7 +648,7 @@
       { id: 'splash', name: 'Freeze the splash', set: { shutter: '2000', aperture: 'A', iso: 'A', autoIso: 'AUTO1', focal: 35, focus: 'falls' },
         why: '1/2000 s freezes the falling water into drops and sheets. Bright sun leaves plenty of light for it, at ISO 125.' },
       { id: 'silky', name: 'Softer water', set: { shutter: '60', aperture: 22, iso: 125, focal: 35, focus: 'falls', support: 'tripod' },
-        why: 'On a tripod, a slow shutter turns falling water into soft streaks. In bright sun, f/22 and ISO 125 only get you down to about 1/60 s. Silkier water needs dimmer light or an ND filter, which isn\'t in your kit.' }
+        why: 'On a tripod, a slow shutter turns falling water into soft streaks. In bright sun, f/22 and ISO 125 only get you down to about 1/60 s, and even that comes out half a stop bright. f/22 also softens fine detail a little, which the lab doesn\'t show. Silkier water needs dimmer light or an ND filter, which isn\'t in your kit.' }
     ]
   });
 })();
