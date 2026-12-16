@@ -568,7 +568,8 @@
       if (what) {
         // A faster shutter needs light from somewhere else. What the camera adds by itself once the shutter
         // is set by hand, and what to change by hand. Each needs at least a stop to give, or it isn't offered.
-        const isoRoom = autoI ? Math.log2(isoMax / r.iso) : 0, nRoom = Math.log2((r.n / wide) ** 2), auto = [], more = [];
+        // (Marked f-numbers are rounded: f/5.6 to f/4 is a full stop but works out at 0.97, so nRoom adds 0.1.)
+        const isoRoom = autoI ? Math.log2(isoMax / r.iso) : 0, nRoom = Math.log2((r.n / wide) ** 2) + 0.1, auto = [], more = [];
         if (autoN && nRoom >= 1) auto.push('opens the aperture');
         if (autoI && isoRoom >= 1) auto.push(`raises ISO (up to ${isoMax})`);
         if (!autoN && nRoom >= 1) more.push('open the aperture (smaller f-number)');
@@ -590,7 +591,7 @@
         if (auto.length) s += ` The camera then ${list(auto, 'and')} to keep the brightness.`;
         if (add.length) s += ` To make up the light${auto.length ? ' beyond that' : ''}, ${list(add, 'or')}.`;
         if (!auto.length && !add.length) s += ' Aperture and ISO can\'t add much more light here, so the picture will come out darker.';
-        if (unshift) s += ` Program shift is also making the shutter slower: set back to 0 (rear dial), the camera would pick ${sayT(us.shutterLabel)} at f/${us.n} for the same brightness.`;
+        if (unshift) s += ` Program shift is also making the shutter slower: with it back at 0 (rear dial), the camera would pick ${sayT(us.shutterLabel)} at f/${us.n} for the same brightness.`;
         if (atMin) s += ' The lab uses MIN. SHUTTER SPEED: AUTO; on the camera, ISO AUTO SETTING > MIN. SHUTTER SPEED sets that slowest speed.';
         if (shake) {
           // The lab cuts shake by 5 stops (÷32) with OIS on: say so only if that leaves it sharp (under 1 px,
@@ -613,7 +614,9 @@
     $('#lab-all-a').hidden = !bad || (autoT && autoN && autoI);
     if (keep != null) {
       const d = ref.getBoundingClientRect().top - keep;
-      if (Math.abs(d) >= 1) { if (side.scrollHeight > side.clientHeight + 1 && getComputedStyle(side).overflowY === 'auto') side.scrollTop += d; else window.scrollBy(0, d); }
+      // One column (the picture pinned) scrolls the page; two columns scroll only the side panel, if it can.
+      const oneCol = getComputedStyle($('.labpic')).position === 'sticky';
+      if (Math.abs(d) >= 1) { if (oneCol) window.scrollBy(0, d); else if (side.scrollHeight > side.clientHeight + 1) side.scrollTop += d; }
     }
   }
   function renderReads() {
