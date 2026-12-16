@@ -385,7 +385,8 @@
   const COMP_STOPS = E.COMP_DIAL.filter(v => v !== 'C').slice().reverse();
   const nearestIdx = (list, val, f) => { let b = 0; list.forEach((x, i) => { if (Math.abs(Math.log2(f(x)) - Math.log2(val)) < Math.abs(Math.log2(f(list[b])) - Math.log2(val))) b = i; }); return b; };
   const shutterSecs = s => s.dial === 'T' ? s.tTime : 1 / +s.dial.replace('X', '');
-  let labDrag = false, builtFor = '';
+  // whyRef: the lab slider last pressed, so renderWhy can keep it still on screen (see there).
+  let labDrag = false, builtFor = '', whyRef = null;
   function sceneNow() { const sc = LabEng.scene(st.scene); if (sc.id !== st.scene) st.scene = sc.id; if (!sc.targets[st.focus]) st.focus = sc.focus; return sc; }
   function presetBank(id) { const p = (X.presets || []).find(q => q.id === id); return p ? p.bank : ''; }
   function buildLabSide() {
@@ -444,7 +445,7 @@
     });
     side.querySelectorAll('[data-sl] input').forEach(inp => {
       const id = inp.parentElement.dataset.sl;
-      inp.addEventListener('pointerdown', e => { if (e.button === 0) labDrag = true; });
+      inp.addEventListener('pointerdown', e => { if (e.button === 0) { labDrag = true; whyRef = inp; } });
       inp.addEventListener('input', () => {
         const i = +inp.value;
         if (id === 'shutter') setShutterStop(SHUTTER_STOPS[i]);
@@ -514,8 +515,9 @@
   // Exposure compensation as the dial reads: +1⅔, −⅓, ±0.
   function compTxt(c) { const s = Math.round(Math.abs(c) * 3), w = Math.floor(s / 3), f = ['', '⅓', '⅔'][s % 3]; return s ? (c > 0 ? '+' : '−') + (w || '') + f : '±0'; }
   // A shutter speed inside a sentence: 1/6 s, 30 s, 15 min, B.
-  // (A no-break space keeps "1/60 s" on one line.)
-  const sayT = l => l.startsWith('1/') ? `${l} s` : l.endsWith('"') ? `${l.slice(0, -1)} s` : l;
+  // NBSP, a no-break space, keeps "1/60 s" on one line.
+  const NBSP = String.fromCharCode(160);
+  const sayT = l => l.startsWith('1/') ? `${l}${NBSP}s` : l.endsWith('"') ? `${l.slice(0, -1)}${NBSP}s` : l;
   function renderWhy(r, sc, wide) {
     // While a slider is dragged the box keeps its last text: it sits above the Zoom slider, so growing or
     // shrinking mid-drag would move that slider under the finger. It catches up when the drag ends.
@@ -534,7 +536,7 @@
       if (autoN && dark && r.n <= wide) stuck.push(`the aperture is already as wide as it goes at ${st.focal} mm (f/${wide})`);
       if (autoN && !dark && r.n >= E.LENS.minN) stuck.push('the aperture is already as small as it goes (f/22)');
       if (autoT && dark && r.t >= 30) stuck.push('on A the shutter stays open for 30 seconds at most');
-      if (autoT && !dark && r.t <= 1 / 8000) stuck.push('the mechanical shutter can\'t go faster than 1/8000 s');
+      if (autoT && !dark && r.t <= 1 / 8000) stuck.push(`the mechanical shutter can't go faster than 1/8000${NBSP}s`);
       // In P the rear dial's program shift can push the aperture to one end: offer undoing it only if that
       // brings the picture at least ⅔ stop nearer to right, or within ⅓ stop of it.
       const u = r.mode === 'P' && st.shift ? Math.abs(unshifted().offTarget) : Infinity;
@@ -579,15 +581,16 @@
         // leave the camera's choice slower than that minimum.
         const minT = E.autoMinShutter(st.focal), atMin = autoI && r.iso > 125 && r.iso < isoMax && Math.abs(Math.log2(r.t / minT)) < 0.1;
         // In P a positive program shift picks a smaller aperture and so a slower shutter: undoing it trades
-        // back, at the same brightness. Said only when it gains at least a stop.
-        const unshift = r.mode === 'P' && st.shift > 0 && unshifted().t <= r.t / 2;
+        // back, at the same brightness. Said only when it gains at least a stop, and only as what it gives:
+        // the faster shutter may still not be fast enough.
+        const us = r.mode === 'P' && st.shift > 0 ? unshifted() : null, unshift = us && us.t <= r.t / 2;
         let s = atMin ? `With ISO on A, the camera picked ${T}: the slowest speed it allows at ${st.focal} mm before raising ISO. That is too slow to ${what}.`
           : `On A the camera picked ${T} to get the brightness right, which is too slow to ${what}.`;
         s += ' If you want it sharp, set a faster shutter yourself.';
-        if (unshift) s = s.slice(0, -1) + ', or set program shift back to 0 (rear dial), which gives a faster shutter and a wider aperture at the same brightness.';
         if (auto.length) s += ` The camera then ${list(auto, 'and')} to keep the brightness.`;
         if (add.length) s += ` To make up the light${auto.length ? ' beyond that' : ''}, ${list(add, 'or')}.`;
         if (!auto.length && !add.length) s += ' Aperture and ISO can\'t add much more light here, so the picture will come out darker.';
+        if (unshift) s += ` Program shift is also making the shutter slower: set back to 0 (rear dial), the camera would pick ${sayT(us.shutterLabel)} at f/${us.n} for the same brightness.`;
         if (atMin) s += ' The lab uses MIN. SHUTTER SPEED: AUTO; on the camera, ISO AUTO SETTING > MIN. SHUTTER SPEED sets that slowest speed.';
         if (shake) {
           // The lab cuts shake by 5 stops (÷32) with OIS on: say so only if that leaves it sharp (under 1 px,
@@ -599,9 +602,19 @@
         paras.push(s);
       }
     }
+    // When the box grows or shrinks, the controls below it move. Keep the one in use still on screen (the
+    // slider just let go of, else the focused control) by scrolling the side panel, or the page in one
+    // column, by the same amount; otherwise on a phone the Zoom slider can end up behind the pinned picture.
+    const side = $('#labside'), ae = document.activeElement;
+    const ref = whyRef && whyRef.isConnected ? whyRef : ae && ae !== document.body && side.contains(ae) ? ae : null; whyRef = null;
+    const keep = ref && !box.contains(ref) && (box.compareDocumentPosition(ref) & Node.DOCUMENT_POSITION_FOLLOWING) ? ref.getBoundingClientRect().top : null;
     box.hidden = !paras.length;
     $('#lab-why-text').innerHTML = paras.map(p => `<p>${esc(p)}</p>`).join('');
     $('#lab-all-a').hidden = !bad || (autoT && autoN && autoI);
+    if (keep != null) {
+      const d = ref.getBoundingClientRect().top - keep;
+      if (Math.abs(d) >= 1) { if (side.scrollHeight > side.clientHeight + 1 && getComputedStyle(side).overflowY === 'auto') side.scrollTop += d; else window.scrollBy(0, d); }
+    }
   }
   function renderReads() {
     const r = app.solved, o = labOut; if (!o) return;
