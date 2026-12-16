@@ -451,6 +451,12 @@
       tower: { label: 'Church tower (150 m)', at: [TOWER_X, 8, 150] }
     },
     focus: 'walker',
-    moving: { layer: 'walker', label: 'Walker', speed: 'walking at about 5 km/h' }
+    moving: { layer: 'walker', label: 'Walker', speed: 'walking at about 5 km/h' },
+    shots: [
+      { id: 'freeze', name: 'Freeze the walker', set: { shutter: '250X', aperture: 'A', iso: 'A', autoIso: 'AUTO2', focal: 23, focus: 'walker' },
+        why: '1/250 s freezes someone walking past. Overcast daylight leaves plenty of light for it, at ISO 125.' },
+      { id: 'motion', name: 'Show the movement', set: { shutter: '15', aperture: 16, iso: 125, focal: 23, focus: 'walker', support: 'tripod' },
+        why: 'On a tripod at 1/15 s the walker and the car smear while the street stays sharp. f/16 and ISO 125 stop the picture coming out too bright.' }
+    ]
   });
 })();

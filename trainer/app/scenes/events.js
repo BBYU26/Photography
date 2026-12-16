@@ -384,6 +384,12 @@
       hall: { label: 'Back wall (20 m)', at: [4, 3, 20] }
     },
     focus: 'speaker',
-    moving: { layer: 'gesture', label: 'Speaker', speed: 'gesturing, hands moving about 1 m/s' }
+    moving: { layer: 'gesture', label: 'Speaker', speed: 'gesturing, hands moving about 1 m/s' },
+    shots: [
+      { id: 'sharp', name: 'Sharp speaker', set: { shutter: '250X', aperture: 'A', iso: 'A', autoIso: 'AUTO3', focal: 135, focus: 'speaker' },
+        why: 'The C7 preset: 1/250 s freezes the speaker\'s hands at 135 mm, and auto ISO goes as high as it needs, here about ISO 6400. Some grain is easier to live with than a blurred hand.' },
+      { id: 'clean', name: 'Less grain', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO1', focal: 135, focus: 'speaker' },
+        why: 'The other way round: with auto ISO stopped at 800 (AUTO1) the picture is cleaner, but the camera drops the shutter to 1/30 s and the gesturing hand blurs. O.I.S. keeps the rest sharp.' }
+    ]
   });
 })();
