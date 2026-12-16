@@ -536,12 +536,18 @@
     // it was left: the Camera tab's dial moves it too, and the trainer keeps it between visits. So when it
     // changes the picture by more than a stop, say it is the cause and offer ±0. Up to a stop stays quiet: the
     // night preset takes off ⅔. Measured against the same settings at ±0, so nothing is said where the dial
-    // does nothing (M with ISO set by hand) or where the camera is at a limit and can't follow it.
-    const compBy = r.comp ? r.error - E.solve({ ...st, compDial: '0', sceneEV: window.Lab.scene(st.scene).ev }).error : 0;
+    // does nothing (M with ISO set by hand) or where the camera is at a limit and can't follow it. Shutter,
+    // aperture and ISO move in ⅓ stops, so the measured change can be ⅓ stop off the dial: within half a stop,
+    // quote the dial. The flag goes by the figure quoted.
+    const compBy0 = r.comp ? r.error - E.solve({ ...st, compDial: '0', sceneEV: window.Lab.scene(st.scene).ev }).error : 0;
+    const compBy = Math.abs(compBy0 - r.comp) < 0.5 ? r.comp : compBy0;
     const compBig = Math.round(Math.abs(compBy) * 3) >= 4;
+    // The camera can follow the compensation only part of the way (it reaches a limit): the paragraph below then
+    // says how far short it falls and what to change, for when the compensation is meant.
+    const compShort = compBig && bad && (off > 0) === (r.comp < 0);
     if (compBig) {
       const up = compBy > 0;
-      paras.push(`Exposure compensation is at ${compTxt(r.comp)}, so the camera makes this picture ${compTxt(Math.abs(compBy)).slice(1)} stops ${up ? 'brighter' : 'darker'} than it would at ±0. That is why it looks so ${up ? 'bright' : 'dark'}. The dial in the Camera tab is the same setting, and like the real dial it stays where you left it. If you didn't mean it, set it back to ±0.`);
+      paras.push(`Exposure compensation is at ${compTxt(r.comp)}, so the camera makes this picture ${compTxt(Math.abs(compBy)).slice(1)} stops ${up ? 'brighter' : 'darker'} than it would at ±0. That is why it looks so ${up ? 'bright' : 'dark'}. Turning the exposure compensation dial in the Camera tab moves this slider too, and like the real dial it stays where you left it. If you didn't mean it, set it back to ±0.`);
     }
     if (bad) {
       // Which settings on A are stuck at a limit, which are set by hand, and which way to move them.
@@ -562,7 +568,8 @@
       // r.comp is the brightness the camera aims for (0 in M with ISO set by hand, where the dial does nothing).
       // With compensation set, the Exposure read below counts from the meter, so say what this counts from.
       const by = `${Math.abs(off).toFixed(1)} stops ${dark ? 'darker' : 'brighter'}`;
-      let s = r.comp ? `The picture is ${by} than your exposure compensation (${compTxt(r.comp)}) asks for.` : `Too ${dark ? 'dark' : 'bright'} by ${Math.abs(off).toFixed(1)} stops.`;
+      let s = compShort ? `If you do want ${compTxt(r.comp)}, the picture is ${by} than that asks for.`
+        : r.comp ? `The picture is ${by} than your exposure compensation (${compTxt(r.comp)}) asks for.` : `Too ${dark ? 'dark' : 'bright'} by ${Math.abs(off).toFixed(1)} stops.`;
       if (stuck.length) { const t = list(stuck, 'and'); s += ` ${t[0].toUpperCase()}${t.slice(1)}.`; }
       s += hand.length === 3 ? ' Shutter, aperture and ISO are all set by hand, so the camera doesn\'t correct the brightness.'
         : hand.length ? ` You set ${list(hand, 'and')} by hand.` : '';
