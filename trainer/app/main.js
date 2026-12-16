@@ -432,11 +432,12 @@
       if (k === 'iso') { if (on) st.isoDial = String(ISO_STOPS[nearestIdx(ISO_STOPS, r.iso, x => x)]); else st.isoDial = 'A'; }
       changed();
     }));
-    // The button hides itself once all three are on A, so move keyboard focus to the shutter's A toggle,
-    // scrolled clear of the sticky header and (in one column) the pinned lab picture.
+    // The button hides itself once all three are on A, so move keyboard focus to the shutter's A toggle.
+    // scrollIntoView brings it into whichever box scrolls (the side panel on a laptop, the page in one
+    // column); then the page scrolls it clear of the sticky header and the pinned lab picture.
     $('#lab-all-a').addEventListener('click', () => {
       st.shutterDial = 'A'; st.apertureSwitch = 'A'; st.isoDial = 'A'; changed();
-      const tog = side.querySelector('[data-tog="shutter"]'); tog.focus({ preventScroll: true });
+      const tog = side.querySelector('[data-tog="shutter"]'); tog.focus({ preventScroll: true }); tog.scrollIntoView({ block: 'nearest' });
       const cover = Math.max(...['header', '.labpic'].map(s => { const e = $(s); return e && getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0; }));
       const r = tog.getBoundingClientRect();
       if (r.top < cover + 8 || r.bottom > innerHeight) window.scrollBy(0, r.top - cover - 8);
@@ -513,9 +514,14 @@
   // Exposure compensation as the dial reads: +1⅔, −⅓, ±0.
   function compTxt(c) { const s = Math.round(Math.abs(c) * 3), w = Math.floor(s / 3), f = ['', '⅓', '⅔'][s % 3]; return s ? (c > 0 ? '+' : '−') + (w || '') + f : '±0'; }
   // A shutter speed inside a sentence: 1/6 s, 30 s, 15 min, B.
-  const sayT = l => l.startsWith('1/') ? `${l} s` : l.endsWith('"') ? `${l.slice(0, -1)} s` : l;
+  // (A no-break space keeps "1/60 s" on one line.)
+  const sayT = l => l.startsWith('1/') ? `${l} s` : l.endsWith('"') ? `${l.slice(0, -1)} s` : l;
   function renderWhy(r, sc, wide) {
-    const box = $('#lab-why'), o = labOut; if (!box) return;
+    // While a slider is dragged the box keeps its last text: it sits above the Zoom slider, so growing or
+    // shrinking mid-drag would move that slider under the finger. It catches up when the drag ends.
+    const box = $('#lab-why'), o = labOut; if (!box || labDrag) return;
+    // How the picture would come out with program shift set back to 0 (only P uses the shift).
+    const unshifted = () => E.solve({ ...st, shift: 0, sceneEV: window.Lab.scene(st.scene).ev });
     const autoT = st.shutterDial === 'A', autoN = st.apertureSwitch === 'A', autoI = st.isoDial === 'A';
     const isoMax = E.AUTO_ISO[st.autoIso] || 800, raiseLimit = autoI && r.iso >= isoMax && st.autoIso !== 'AUTO3';
     const list = (a, w) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} ${w} ${a[a.length - 1]}`;
@@ -528,9 +534,11 @@
       if (autoN && dark && r.n <= wide) stuck.push(`the aperture is already as wide as it goes at ${st.focal} mm (f/${wide})`);
       if (autoN && !dark && r.n >= E.LENS.minN) stuck.push('the aperture is already as small as it goes (f/22)');
       if (autoT && dark && r.t >= 30) stuck.push('on A the shutter stays open for 30 seconds at most');
-      if (autoT && !dark && r.t <= 1 / 8000) stuck.push('the mechanical shutter can\'t go faster than 1/8000 s');
-      // In P the rear dial's program shift can push the aperture to one end: undoing it helps if it went the wrong way.
-      if (r.mode === 'P' && (dark ? st.shift > 0 : st.shift < 0)) fix.push('setting program shift back to 0 (rear dial)');
+      if (autoT && !dark && r.t <= 1 / 8000) stuck.push('the mechanical shutter can\'t go faster than 1/8000 s');
+      // In P the rear dial's program shift can push the aperture to one end: offer undoing it only if that
+      // brings the picture at least ⅔ stop nearer to right, or within ⅓ stop of it.
+      const u = r.mode === 'P' && st.shift ? Math.abs(unshifted().offTarget) : Infinity;
+      if (u < 0.34 || Math.abs(off) - u >= 0.67) fix.push('setting program shift back to 0 (rear dial)');
       if (!autoT) { hand.push(`the shutter (${sayT(r.shutterLabel)})`); if (dark ? r.t < 30 : r.t > 1 / 8000) fix.push(dark ? 'a slower shutter' : 'a faster shutter'); }
       if (!autoN) { hand.push(`the aperture (f/${r.n})`); if (dark ? r.n > wide : r.n < E.LENS.minN) fix.push(dark ? 'a wider aperture (smaller f-number)' : 'a smaller aperture (bigger f-number)'); }
       if (!autoI) { hand.push(`ISO (${r.iso})`); if (dark ? r.iso < 12800 : r.iso > 125) fix.push(dark ? 'a higher ISO' : 'a lower ISO'); }
@@ -567,17 +575,24 @@
         const add = more.filter(Boolean), T = sayT(r.shutterLabel);
         // With ISO on A and between its floor and its limit, the camera holds Auto ISO's slowest shutter speed
         // (1/(1.5 × focal length) here, MIN. SHUTTER SPEED: AUTO on the camera) and raises ISO only past it.
-        const atMin = autoI && r.iso > 125 && r.iso < isoMax;
+        // Checked against the shutter speed itself: program shift, or ISO rounding to the nearest stop, can
+        // leave the camera's choice slower than that minimum.
+        const minT = E.autoMinShutter(st.focal), atMin = autoI && r.iso > 125 && r.iso < isoMax && Math.abs(Math.log2(r.t / minT)) < 0.1;
+        // In P a positive program shift picks a smaller aperture and so a slower shutter: undoing it trades
+        // back, at the same brightness. Said only when it gains at least a stop.
+        const unshift = r.mode === 'P' && st.shift > 0 && unshifted().t <= r.t / 2;
         let s = atMin ? `With ISO on A, the camera picked ${T}: the slowest speed it allows at ${st.focal} mm before raising ISO. That is too slow to ${what}.`
           : `On A the camera picked ${T} to get the brightness right, which is too slow to ${what}.`;
         s += ' If you want it sharp, set a faster shutter yourself.';
+        if (unshift) s = s.slice(0, -1) + ', or set program shift back to 0 (rear dial), which gives a faster shutter and a wider aperture at the same brightness.';
         if (auto.length) s += ` The camera then ${list(auto, 'and')} to keep the brightness.`;
         if (add.length) s += ` To make up the light${auto.length ? ' beyond that' : ''}, ${list(add, 'or')}.`;
         if (!auto.length && !add.length) s += ' Aperture and ISO can\'t add much more light here, so the picture will come out darker.';
-        if (atMin) s += ' On the camera, ISO AUTO SETTING > MIN. SHUTTER SPEED sets that slowest speed.';
+        if (atMin) s += ' The lab uses MIN. SHUTTER SPEED: AUTO; on the camera, ISO AUTO SETTING > MIN. SHUTTER SPEED sets that slowest speed.';
         if (shake) {
-          // The lab cuts shake by 5 stops (÷32) with OIS on: say so only if that is enough.
-          s += st.ois ? ' A tripod also stops shake' : o.shake / 32 < 3 ? ' Turning OIS on, or using a tripod, also stops shake'
+          // The lab cuts shake by 5 stops (÷32) with OIS on: say so only if that leaves it sharp (under 1 px,
+          // the readings' "Sharp").
+          s += st.ois ? ' A tripod also stops shake' : o.shake / 32 < 1 ? ' Turning OIS on, or using a tripod, also stops shake'
             : ' OIS alone isn\'t enough at this speed, but a tripod stops shake';
           s += streak ? `, though not the ${poss} movement.` : '.';
         }
