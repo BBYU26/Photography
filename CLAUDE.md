@@ -49,8 +49,10 @@ Where the rest is:
 7. If you notice a defect while working, fix it in the same change or tell Bobby about it plainly.
 8. These documents go out of date. Check pull requests and CI with `gh api` before you rely on them.
 9. For anything bigger than a small fix, have separate agents review the change. Fix what they find,
-   then have a fresh review check the fixes, until a pass finds nothing new. Use Sonnet agents for
-   simple jobs such as searches, link checks and mechanical edits.
+   then have a fresh review check the fixes. Stop after three review passes in all, even if the last
+   one still found something: fix what it found, test it yourself, and tell Bobby what the last pass
+   raised (Bobby's rule, 16 Dec 2026, after one change took six passes). Use Sonnet agents for simple
+   jobs such as searches, link checks and mechanical edits.
 
 ## What goes in
 
