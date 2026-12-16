@@ -31,9 +31,34 @@ Lab.addScene({
     buildings: { label: 'Buildings (60 m)', at: [0, 10, 60] }
   },
   focus: 'walker',              // default focus target
-  moving: { layer: 'walker', label: 'Walker', speed: 'walking at 5 km/h' }   // for the motion readout
+  moving: { layer: 'walker', label: 'Walker', speed: 'walking at 5 km/h' },  // for the motion readout
+  shots: [                      // optional: the "Try a shot" buttons, see "Shots" below
+    { id: 'freeze', name: 'Freeze the walker',
+      set: { shutter: '250X', aperture: 'A', iso: 'A', autoIso: 'AUTO1', focal: 23, focus: 'walker' },
+      why: 'One to three sentences of advice: what the shot shows and what it costs.' }
+  ]
 });
 ```
+
+## Shots
+
+Each shot is a button under the scene's description. Pressing it sets the exposure, the lens and how
+the camera is held, so it comes out the same whatever was set before (the UV filter stays as it is), and
+shows `why` (labelled as advice) with how to set it on the camera. That line is written by `main.js`
+from `set`, so it always matches the settings.
+
+`set` takes:
+- `shutter`: a shutter dial position (`'A'`, `'1000'`, `'250X'`, `'15'`, …) or `'T'` with `t`, one of
+  the lab's T times (2, 4, 8, 15 or 30 seconds).
+- `aperture`: `'A'`, or an f-number from `Exposure.APERTURES`. 3.5 means fully open at any zoom.
+- `iso`: `'A'` with `autoIso` (`'AUTO1'` to `'AUTO3'`), or an ISO dial number.
+- `comp`: an exposure compensation dial position such as `'-⅔'` (leave it out for 0).
+- `focal` (18 to 135), `focus` (one of the scene's targets) and `support` (`'tripod'`; leave it out for
+  hand-held). A tripod shot turns O.I.S. off; a hand-held one turns it on. Program shift goes back to 0.
+
+The button stays pressed while the settings match the shot. Before adding a shot, try it in the lab
+and make sure `why` says what the picture and the readings show: the blur, the grain and how bright
+it is. Check that the shot's subject is wholly inside the picture at the shot's zoom.
 
 A layer maps to the focus target with the same id (or set `target: 'walker'` on the layer), so a tap on
 it in the picture focuses there.

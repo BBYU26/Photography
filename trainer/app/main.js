@@ -386,12 +386,15 @@
   const nearestIdx = (list, val, f) => { let b = 0; list.forEach((x, i) => { if (Math.abs(Math.log2(f(x)) - Math.log2(val)) < Math.abs(Math.log2(f(list[b])) - Math.log2(val))) b = i; }); return b; };
   const shutterSecs = s => s.dial === 'T' ? s.tTime : 1 / +s.dial.replace('X', '');
   // whyRef: the lab slider last pressed, so renderWhy can keep it still on screen (see there).
-  let labDrag = false, builtFor = '', whyRef = null;
+  // shotNote: the shot whose note shows. It changes only when a shot button is pressed or the scene changes,
+  // never while a slider moves: the note sits above the sliders, so showing or hiding it would move them.
+  let labDrag = false, builtFor = '', whyRef = null, shotNote = null;
   function sceneNow() { const sc = LabEng.scene(st.scene); if (sc.id !== st.scene) st.scene = sc.id; if (!sc.targets[st.focus]) st.focus = sc.focus; return sc; }
   function presetBank(id) { const p = (X.presets || []).find(q => q.id === id); return p ? p.bank : ''; }
   function buildLabSide() {
     const sc = sceneNow(), park = LabEng.SCENES.filter(s => s.group === 'park'), others = LabEng.SCENES.filter(s => s.group !== 'park');
     builtFor = sc.id;
+    const match = (sc.shots || []).find(shotOn); shotNote = match ? match.id : null;
     const tile = (id, name, tag, on) => `<button class="scene-tile" data-scene="${esc(id)}" aria-pressed="${on}"><b>${esc(name)}</b>${tag ? `<span>${esc(tag)}</span>` : ''}</button>`;
     const slider = (id, label, n, tog) => `<div class="sl" data-sl="${id}"><span class="sl-label">${label}</span>${tog ? `<button class="tog" data-tog="${id}" title="Let the camera choose" aria-label="${label}: let the camera choose">A</button>` : '<span></span>'}<input type="range" min="0" max="${n - 1}" step="1" aria-label="${label}"><output></output></div>`;
     // Rebuilding replaces the button that was just pressed: remember it, so keyboard focus can return.
@@ -401,7 +404,9 @@
       <section class="lab-sec"><h3>Scene</h3>
         <div class="scenes">${tile(park[0] ? (park.find(s => s.id === st.parkLight) || park[0]).id : '', 'Park', 'every distance', sc.group === 'park')}${others.map(s => tile(s.id, s.name, presetBank(s.preset) ? presetBank(s.preset) + ' preset' : '', s.id === sc.id)).join('')}</div>
         ${sc.group === 'park' ? `<div class="sub"><span class="sub-label">Light</span>${chips('scene', park.map(s => [s.id, s.light]), sc.id)}</div>` : ''}
-        <p class="note" id="lab-blurb"></p></section>
+        <p class="note" id="lab-blurb"></p>
+        ${(sc.shots || []).length ? `<div class="sub"><span class="sub-label">Try a shot</span><div class="row">${sc.shots.map(s => `<button class="chip small" data-shot="${esc(s.id)}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div></div>
+        <div class="note advice" id="lab-shot" hidden></div>` : ''}</section>
       <section class="lab-sec"><h3>Exposure <span class="mode-badge" id="lab-mode"></span></h3>
         ${slider('shutter', 'Shutter', SHUTTER_STOPS.length, true)}
         ${slider('aperture', 'Aperture', E.APERTURES.length, true)}
@@ -419,6 +424,9 @@
         <p class="note">The UV filter shows ghosts of bright lights in dark scenes.</p></section>`;
     const side = $('#labside');
     side.querySelectorAll('[data-scene]').forEach(b => b.addEventListener('click', () => { setScene(b.dataset.scene); }));
+    side.querySelectorAll('[data-shot]').forEach(b => b.addEventListener('click', () => {
+      const s = (sceneNow().shots || []).find(x => x.id === b.dataset.shot); if (s) { Object.assign(st, shotState(s)); shotNote = s.id; changed(); }
+    }));
     side.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.k, v = b.dataset.v;
       if (k === 'scene') { setScene(v); return; }
@@ -469,6 +477,32 @@
     if ((sc.id !== prev.id && !(sc.group === 'park' && prev.group === 'park')) || !sc.targets[st.focus]) st.focus = sc.focus;
     changed();
   }
+  // Shots: a scene can suggest a few shots to try (`shots` in the scene, see app/scenes/README.md). A shot
+  // sets the exposure, the lens and how the camera is held, so it comes out the same whatever was set before.
+  // The UV filter is left as it is: it is kit on the lens, not a setting. The button stays pressed while the
+  // settings still match the shot.
+  function shotState({ set: q }) {
+    const o = { shutterDial: q.shutter, shutterFine: 0, apertureSwitch: q.aperture === 'A' ? 'A' : 'ring', isoDial: String(q.iso),
+      compDial: q.comp || '0', shift: 0, focal: q.focal, focus: q.focus, support: q.support || 'hand', ois: q.support !== 'tripod' };
+    if (q.shutter === 'T') o.tTime = q.t;
+    if (q.aperture !== 'A') o.aperture = q.aperture;
+    if (q.iso === 'A') o.autoIso = q.autoIso || 'AUTO1';
+    return o;
+  }
+  const shotOn = s => Object.entries(shotState(s)).every(([k, v]) => st[k] === v);
+  // How to set the shot on the camera, written from the same values, so the two can't disagree.
+  function shotCamera({ set: q }) {
+    const wide = E.maxAperture(q.focal), lim = q.autoIso || 'AUTO1';
+    const parts = [
+      q.shutter === 'T' ? `shutter dial on T, with ${q.t}${NBSP}s set on the rear command dial` : `shutter dial on ${q.shutter}`,
+      q.aperture === 'A' ? 'aperture mode switch on A' : q.aperture <= wide ? `aperture ring fully open (f/${wide} at ${q.focal}${NBSP}mm)` : `aperture ring at f/${q.aperture}`,
+      q.iso === 'A' ? `ISO dial on A with ${lim} (up to ISO ${E.AUTO_ISO[lim]})` : `ISO dial on ${q.iso}`,
+      `exposure compensation dial on ${q.comp ? compTxt(E.compValue(q.comp)) : '0'}`,
+      `zoom at ${q.focal}${NBSP}mm`,
+      q.support === 'tripod' ? 'on a tripod with O.I.S. OFF' : 'hand-held with O.I.S. ON'
+    ];
+    return `On the camera (${E.mode({ shutterDial: q.shutter, apertureSwitch: q.aperture === 'A' ? 'A' : 'ring' })} mode): ${parts.join(', ')}.`;
+  }
   // Letting go of a slider (or losing the pointer to another window) draws the picture sharp again.
   const endDrag = () => { if (labDrag) { labDrag = false; dirty = true; } };
   ['pointerup', 'pointercancel', 'blur'].forEach(ev => addEventListener(ev, endDrag));
@@ -482,6 +516,12 @@
       b.setAttribute('aria-pressed', String(b.dataset.v === String(cur)));
     });
     $('#lab-blurb').textContent = `${sc.light ? sc.light + '. ' : ''}${sc.blurb || ''}`;
+    const shots = sc.shots || [], shotNow = shots.find(shotOn), noted = shots.find(s => s.id === shotNote), sn = $('#lab-shot');
+    side.querySelectorAll('[data-shot]').forEach(b => b.setAttribute('aria-pressed', String(!!shotNow && b.dataset.shot === shotNow.id)));
+    if (sn && sn.dataset.noted !== (noted ? noted.id : '')) {
+      sn.dataset.noted = noted ? noted.id : ''; sn.hidden = !noted;
+      sn.innerHTML = noted ? `<p><b>${esc(noted.name)}</b> (advice). ${esc(noted.why)}</p><p>${esc(shotCamera(noted))}</p>` : '';
+    }
     $('#lab-mode').textContent = r.mode;
     // Each slider shows the value in use; with A on, that is the camera's choice (shown dimmed).
     const set = (id, idx, text, auto, min) => {

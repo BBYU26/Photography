@@ -162,7 +162,7 @@ XT5.presets = [
       { control: 'lens-aperture-switch', v: 'Ring', set: 'ring', why: 'So the aperture ring sets the f-number.' },
       { control: 'lens-aperture-ring', v: 'f/8', set: 8, why: 'Up close the sharp zone is a few millimetres deep; f/8 to f/11 widens it.' },
       { control: 'lens-zoom-ring', v: '135 mm', set: 135, why: 'At 135 mm and about 45 cm away the flower is as big as this lens can make it.' },
-      { control: 'iso-dial', v: 'A', why: 'Auto ISO keeps the shutter fast enough for a flower moving in the breeze.' },
+      { control: 'iso-dial', v: 'A', why: 'Auto ISO raises the ISO to keep the shutter fast, for a flower that may move.' },
       { control: 'exp-comp-dial', v: '0', why: 'Take some off for white or bright yellow petals.' },
       { control: 'drive-dial', v: 'S', why: 'One careful frame at a time.' },
       { control: 'focus-mode', v: 'S', why: 'Focus on one point, then fine-tune by hand (AF+MF below).' }
@@ -173,7 +173,7 @@ XT5.presets = [
       { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Outlines the sharpest edges in colour while you fine-tune.' },
       { id: 'film-simulation', v: 'Velvia/VIVID', why: 'Rich colour for petals and leaves.' },
       { id: 'color-chrome-effect', v: 'STRONG', why: 'Stops saturated reds and yellows turning into flat blobs of colour.' },
-      { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Flowers sway; 1/250 s keeps them sharp.' }
+      { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Flowers sway: 1/250 s keeps slow movement small, but a breeze needs a faster shutter (try Garden flowers in the effects lab).' }
     ],
     tips: ['Overcast light or shade is kinder to flowers than harsh sun.', 'Move your feet, not the zoom: at 135 mm get as close as the camera will still focus.', 'On a still day, use a tripod and the 2-second self-timer.']
   },

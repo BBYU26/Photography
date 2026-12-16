@@ -640,6 +640,15 @@
       mountains: { label: 'Mountains (5 km)', at: [-650, 520, 5000] }
     },
     focus: 'falls',
-    moving: { layer: 'falls', label: 'Waterfall', speed: 'water falling about 3 m, at 4 to 7 m/s' }
+    moving: { layer: 'falls', label: 'Waterfall', speed: 'water falling about 3 m, at 4 to 7 m/s' },
+    // The waterfall leaves the picture past about 50 mm, so the water shots stay at 35 mm.
+    shots: [
+      { id: 'deep', name: 'Sharp front to back', set: { shutter: 'A', aperture: 8, iso: 250, focal: 18, focus: 'falls' },
+        why: 'The C3 preset: f/8 at 18 mm, focused on the waterfall, keeps both the flowers at your feet and the mountains sharp. ISO 250 keeps the detail clean.' },
+      { id: 'splash', name: 'Freeze the splash', set: { shutter: '2000', aperture: 'A', iso: 'A', autoIso: 'AUTO1', focal: 35, focus: 'falls' },
+        why: '1/2000 s freezes the falling water into drops and sheets. Bright sun leaves plenty of light for it, at ISO 125.' },
+      { id: 'silky', name: 'Softer water', set: { shutter: '60', aperture: 22, iso: 125, focal: 35, focus: 'falls', support: 'tripod' },
+        why: 'On a tripod, a slow shutter turns falling water into soft streaks. In bright sun, f/22 and ISO 125 only get you down to about 1/60 s, and even that comes out half a stop bright. f/22 also softens fine detail a little, which the lab doesn\'t show. ISO 64 (ISO dial on C) gets you to 1/30 s, but the extended ISOs lose some detail in the brightest and darkest parts. Silkier water than that needs dimmer light or an ND filter, which isn\'t in your kit.' }
+    ]
   });
 })();
