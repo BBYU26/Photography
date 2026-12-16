@@ -108,7 +108,20 @@ button.tile:hover{border-color:var(--accent)}
 .jump{display:flex;flex-wrap:wrap;gap:6px}
 .jump a{text-decoration:none}
 /* Lab */
-#v-lab.on{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0}
+/* Two columns: the picture with its readings under it on the left, the controls down the right. */
+#v-lab.on{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0}
+#v-lab .labpic{grid-column:1;grid-row:1}
+#v-lab .labside{grid-column:2;grid-row:1/span 2}
+#v-lab .reads{grid-column:1;grid-row:2;align-content:start}
+/* On a big screen the picture gives up a little height (never below 500 px) so the readings fit under it
+   without scrolling, six across. */
+@media(min-width:1000px){
+  #v-lab .labpic canvas{width:min(100%,max(750px,(100dvh - var(--hdr,57px) - 360px) * 1.5));margin:0 auto}
+  #v-lab .reads{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+  #v-lab .read{padding:8px 10px}
+  #v-lab .read b{font-size:20px}
+  #v-lab .read span{font-size:14px}
+}
 .labpic{background:#000;padding:clamp(8px,2vw,20px);position:relative}
 .labpic canvas{width:100%;display:block;aspect-ratio:3/2;cursor:crosshair;border-radius:4px}
 .labpic .modeline{color:#eee;font:600 20px "Barlow Semi Condensed",sans-serif;margin:10px 2px 0}
@@ -138,7 +151,7 @@ button.tile:hover{border-color:var(--accent)}
 .tog{border:1px solid var(--line);background:var(--bg);color:var(--muted);border-radius:6px;min-height:30px;font:700 14px "Barlow Semi Condensed",sans-serif;cursor:pointer}
 .tog[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .toggles{display:flex;flex-direction:column;gap:6px}
-.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:16px max(2vw,16px);background:var(--panel);grid-column:1/-1;border-top:1px solid var(--line)}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:16px max(2vw,16px);background:var(--panel);border-top:1px solid var(--line)}
 .read{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .read b{display:block;font:700 22px "Barlow Semi Condensed",sans-serif}
 .read span{color:var(--muted);font-size:15px}
