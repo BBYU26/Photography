@@ -20,7 +20,7 @@ The project is built in Claude Code cloud sessions. `CLAUDE.md` holds the rules 
 
 ## Opening the trainer
 
-**Online: [camera.bobbyyu.me](https://camera.bobbyyu.me).** GitHub Pages publishes the `trainer/` folder (and nothing else) every time `main` changes. The workflow in `.github/workflows/pages.yml` runs the checks first, so a failing check never goes live. The domain needs a DNS record at the registrar for bobbyyu.me: `camera`, type `CNAME`, value `bbyu26.github.io.`.
+**Online: [camera.bobbyyu.me](https://camera.bobbyyu.me).** GitHub Pages publishes the `trainer/` folder (and nothing else) every time `main` changes. The workflow in `.github/workflows/pages.yml` runs the checks first, so a failing check never goes live. GitHub Pages sometimes fails on its own side, so the publish step tries up to three times, about five minutes in all, before it gives up. If it still fails, open the repository's **Actions** tab, choose **Check and publish the trainer** and click **Run workflow** on `main`, or use **Re-run failed jobs** on the failed run. A failed run keeps its red ✗ on that commit even after a later run publishes the site, so check the site itself. The domain needs a DNS record at the registrar for bobbyyu.me: `camera`, type `CNAME`, value `bbyu26.github.io.`.
 
 **From disk:** double-click `trainer/index.html`. The 3D view and the fonts load from the internet (three.js r128 from cdnjs, Google Fonts); everything else works offline.
 

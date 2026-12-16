@@ -92,6 +92,15 @@ The cloud also refuses to delete branches on GitHub and to change the repository
 13 Dec 2026), so don't try either. They aren't needed: "Automatically delete head branches" is on, so a
 branch disappears from GitHub when Bobby merges its pull request.
 
+GitHub Pages sometimes fails on its own side (twice in December 2026), and the publish job retries up to
+three times. If Bobby reports that publishing failed even so, read the failed job's log first
+(`gh api repos/BBYU26/Photography/actions/jobs/JOB_ID/logs`). If the failure is on GitHub's side, start a
+fresh run on `main`, then check that https://camera.bobbyyu.me serves the new files:
+
+```sh
+gh api -X POST repos/BBYU26/Photography/actions/workflows/pages.yml/dispatches -f ref=main
+```
+
 CI uses Node 24, but the cloud's default is Node 22. Node 24 is in `/opt/node24/bin`. Put it first on
 `PATH` in the same command: `PATH=/opt/node24/bin:$PATH bash tools/check.sh`.
 

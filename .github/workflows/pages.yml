@@ -34,12 +34,36 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url || steps.deploy3.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v6
+      # The artifact's name includes the attempt number, so "Re-run failed jobs" uploads a new one
+      # instead of a second "github-pages", which deploy-pages refuses ("Multiple artifacts").
       - uses: actions/upload-pages-artifact@v5
         with:
           path: trainer
-      - id: deployment
+          name: github-pages-${{ github.run_attempt }}
+      # GitHub Pages sometimes fails on its own side: it can't find an artifact uploaded a moment
+      # before, or it leaves the deployment queued and gives up. So try up to three times, waiting
+      # 1 minute and then 3 minutes between tries. The job fails only if all three fail.
+      - id: deploy1
         uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: steps.deploy2.outcome == 'failure'
+        run: sleep 180
+      - id: deploy3
+        if: steps.deploy2.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
