@@ -410,6 +410,12 @@
       trees: { label: 'Trees and sunlit leaves (25 m)', at: [-1.5, 3, 25] },
       buildings: { label: 'Buildings (200 m)', at: [20, 14, 200] }
     },
-    focus: 'subject'
+    focus: 'subject',
+    shots: [
+      { id: 'soft', name: 'Soft background', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO1', focal: 135, focus: 'subject' },
+        why: 'The C5 preset at its longest zoom: 135 mm with the lens fully open (f/5.6 there), focused on the eye. The sunlit leaves behind turn into soft balls of light.' },
+      { id: 'place', name: 'Person and place', set: { shutter: 'A', aperture: 8, iso: 'A', autoIso: 'AUTO1', focal: 35, focus: 'subject' },
+        why: 'Zoom out to 35 mm and close down to f/8 to show where they are: the hedge and the buildings behind stay clear enough to recognise.' }
+    ]
   });
 })();

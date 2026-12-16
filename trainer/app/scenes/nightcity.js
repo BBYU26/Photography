@@ -469,6 +469,16 @@
       skyline: { label: 'Skyline (400 m)', at: [0, 22, 400] }
     },
     focus: 'lamps',
-    moving: { layer: 'cars', label: 'Cars', speed: 'driving past at about 43 km/h' }
+    moving: { layer: 'cars', label: 'Cars', speed: 'driving past at about 43 km/h' },
+    // Checked in the lab: at 1/250 s and ISO 12800 the cars smear 3 px and the picture is 0.6 stop dark;
+    // 1/500 s would leave it 1.6 stops dark.
+    shots: [
+      { id: 'sharpcars', name: 'Sharp cars', set: { shutter: '250X', aperture: 'A', iso: 'A', autoIso: 'AUTO3', focal: 18, focus: 'cars' },
+        why: '1/250 s nearly freezes cars at town speed. At night that takes the widest aperture and ISO 12800, so expect grain and a slightly dark picture. The aperture shows red because it can\'t open any wider. 1/500 s would freeze the cars completely, but the picture would come out 1½ stops too dark.' },
+      { id: 'trails', name: 'Light trails', set: { shutter: 'T', t: 4, aperture: 8, iso: 125, focal: 18, focus: 'cars', support: 'tripod' },
+        why: 'The C4 preset\'s tripod settings. A 4-second exposure turns the cars into streaks of light, while the street, the bridge and the skyline stay sharp. f/8 and ISO 125 keep the picture clean and stop it coming out too bright.' },
+      { id: 'handheld', name: 'Hand-held street', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO3', comp: '-⅔', focal: 18, focus: 'lamps' },
+        why: 'The C4 preset in your hands: the lens fully open, auto ISO up to 12800, and ⅔ stop darker so the lights don\'t burn out. With O.I.S. the street comes out sharp, but the passing cars blur.' }
+    ]
   });
 })();

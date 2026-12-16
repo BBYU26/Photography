@@ -276,6 +276,12 @@
       hills: { label: 'Hills (800 m)', at: [0, 26, 800] }                  // on the body of the far ridge, in frame to 135 mm
     },
     focus: 'bird',
-    moving: { layer: 'bird', label: 'Gull', speed: 'flying at about 36 km/h' }
+    moving: { layer: 'bird', label: 'Gull', speed: 'flying at about 36 km/h' },
+    shots: [
+      { id: 'freeze', name: 'Freeze the gull', set: { shutter: '2000', aperture: 'A', iso: 'A', autoIso: 'AUTO1', comp: '+⅔', focal: 135, focus: 'bird' },
+        why: 'The C2 preset: 1/2000 s freezes the wing beats, and +⅔ exposure compensation stops the bright sky making the bird come out too dark.' },
+      { id: 'deer', name: 'Deer behind grass', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO1', focal: 135, focus: 'deer' },
+        why: 'Focus on the deer at 135 mm with the lens fully open: the grass in front melts into a haze instead of hiding the deer. Check that the camera focused on the deer, not the grass.' }
+    ]
   });
 })();
