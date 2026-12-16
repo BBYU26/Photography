@@ -408,7 +408,7 @@
         ${slider('iso', 'ISO', ISO_STOPS.length, true)}
         <div class="sub" id="lab-autoiso"><span class="sub-label">Auto ISO limit</span>${chips('autoIso', [['AUTO1', 'AUTO1 · 800'], ['AUTO2', 'AUTO2 · 3200'], ['AUTO3', 'AUTO3 · 12800']], st.autoIso)}</div>
         ${slider('comp', 'Exp. comp.', COMP_STOPS.length, false)}
-        <div class="lab-why" id="lab-why" hidden><div id="lab-why-text"></div><button class="chip small" id="lab-all-a">Put shutter, aperture and ISO on A</button></div>
+        <div class="lab-why" id="lab-why" hidden><div id="lab-why-text"></div><button class="chip small" id="lab-comp-zero">Set exp. comp. to ±0</button> <button class="chip small" id="lab-all-a">Put shutter, aperture and ISO on A</button></div>
         <p class="note" id="lab-expnote"></p></section>
       <section class="lab-sec"><h3>Lens</h3>
         <div class="sl" data-sl="zoom"><span class="sl-label">Zoom</span><span></span><input type="range" min="18" max="135" step="1" aria-label="Zoom"><output></output></div>
@@ -433,16 +433,20 @@
       if (k === 'iso') { if (on) st.isoDial = String(ISO_STOPS[nearestIdx(ISO_STOPS, r.iso, x => x)]); else st.isoDial = 'A'; }
       changed();
     }));
-    // The button hides itself once all three are on A, so move keyboard focus to the shutter's A toggle.
-    // scrollIntoView brings it into whichever box scrolls (the side panel on a laptop, the page in one
-    // column); then the page scrolls it clear of the sticky header and the pinned lab picture.
+    // Each button in the "why" box hides itself once it has done its job, so keyboard focus moves to the
+    // control it changed. scrollIntoView brings that into whichever box scrolls (the side panel on a laptop,
+    // the page in one column); then the page scrolls it clear of the sticky header and the pinned lab picture.
+    const focusClear = el => {
+      el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' });
+      const cover = Math.max(...['header', '.labpic'].map(s => { const e = $(s); return e && getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0; }));
+      const r = el.getBoundingClientRect();
+      if (r.top < cover + 8 || r.bottom > innerHeight) window.scrollBy(0, r.top - cover - 8);
+    };
     $('#lab-all-a').addEventListener('click', () => {
       st.shutterDial = 'A'; st.apertureSwitch = 'A'; st.isoDial = 'A'; changed();
-      const tog = side.querySelector('[data-tog="shutter"]'); tog.focus({ preventScroll: true }); tog.scrollIntoView({ block: 'nearest' });
-      const cover = Math.max(...['header', '.labpic'].map(s => { const e = $(s); return e && getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0; }));
-      const r = tog.getBoundingClientRect();
-      if (r.top < cover + 8 || r.bottom > innerHeight) window.scrollBy(0, r.top - cover - 8);
+      focusClear(side.querySelector('[data-tog="shutter"]'));
     });
+    $('#lab-comp-zero').addEventListener('click', () => { st.compDial = '0'; changed(); focusClear(side.querySelector('[data-sl="comp"] input')); });
     side.querySelectorAll('[data-sl] input').forEach(inp => {
       const id = inp.parentElement.dataset.sl;
       inp.addEventListener('pointerdown', e => { if (e.button === 0) { labDrag = true; whyRef = inp; } });
@@ -511,7 +515,7 @@
   // Putting a setting on A can leave the picture worse, as on the camera: auto ISO stops at its limit
   // (AUTO1: 800), and the camera fixes the brightness with a slower shutter even when that blurs. When the
   // picture misses the brightness it should have, or the camera's shutter speed blurs it, say why and
-  // what would help.
+  // what would help. Say too when exposure compensation is what makes the picture dark or bright.
   // Exposure compensation as the dial reads: +1⅔, −⅓, ±0.
   function compTxt(c) { const s = Math.round(Math.abs(c) * 3), w = Math.floor(s / 3), f = ['', '⅓', '⅔'][s % 3]; return s ? (c > 0 ? '+' : '−') + (w || '') + f : '±0'; }
   // A shutter speed inside a sentence: 1/6 s, 30 s, 15 min, B.
@@ -528,6 +532,23 @@
     const isoMax = E.AUTO_ISO[st.autoIso] || 800, raiseLimit = autoI && r.iso >= isoMax && st.autoIso !== 'AUTO3';
     const list = (a, w) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} ${w} ${a[a.length - 1]}`;
     const off = r.offTarget, dark = off < 0, bad = Math.abs(off) >= 0.67, paras = [];
+    // Exposure compensation darkens or brightens the picture on purpose, and like the real dial it stays where
+    // it was left: the Camera tab's dial moves it too, and the trainer keeps it between visits. So when it
+    // changes the picture by more than a stop, say it is the cause and offer ±0. Up to a stop stays quiet: the
+    // night preset takes off ⅔. Measured against the same settings at ±0, so nothing is said where the dial
+    // does nothing (M with ISO set by hand) or where the camera is at a limit and can't follow it. Shutter,
+    // aperture and ISO move in ⅓ stops, so the measured change can be ⅓ stop off the dial: within half a stop,
+    // quote the dial. The flag goes by the figure quoted.
+    const compBy0 = r.comp ? r.error - E.solve({ ...st, compDial: '0', sceneEV: window.Lab.scene(st.scene).ev }).error : 0;
+    const compBy = Math.abs(compBy0 - r.comp) < 0.5 ? r.comp : compBy0;
+    const compBig = Math.round(Math.abs(compBy) * 3) >= 4;
+    // The camera can follow the compensation only part of the way (it reaches a limit): the paragraph below then
+    // says how far short it falls and what to change, for when the compensation is meant.
+    const compShort = compBig && bad && (off > 0) === (r.comp < 0);
+    if (compBig) {
+      const up = compBy > 0;
+      paras.push(`Exposure compensation is at ${compTxt(r.comp)}, so the camera makes this picture ${compTxt(Math.abs(compBy)).slice(1)} stops ${up ? 'brighter' : 'darker'} than it would at ±0. That is why it looks so ${up ? 'bright' : 'dark'}. Turning the exposure compensation dial in the Camera tab moves this slider too, and like the real dial it stays where you left it. If you didn't mean it, set it back to ±0.`);
+    }
     if (bad) {
       // Which settings on A are stuck at a limit, which are set by hand, and which way to move them.
       const stuck = [], hand = [], fix = [];
@@ -547,7 +568,8 @@
       // r.comp is the brightness the camera aims for (0 in M with ISO set by hand, where the dial does nothing).
       // With compensation set, the Exposure read below counts from the meter, so say what this counts from.
       const by = `${Math.abs(off).toFixed(1)} stops ${dark ? 'darker' : 'brighter'}`;
-      let s = r.comp ? `The picture is ${by} than your exposure compensation (${compTxt(r.comp)}) asks for.` : `Too ${dark ? 'dark' : 'bright'} by ${Math.abs(off).toFixed(1)} stops.`;
+      let s = compShort ? `If you do want ${compTxt(r.comp)}, the picture is ${by} than that asks for.`
+        : r.comp ? `The picture is ${by} than your exposure compensation (${compTxt(r.comp)}) asks for.` : `Too ${dark ? 'dark' : 'bright'} by ${Math.abs(off).toFixed(1)} stops.`;
       if (stuck.length) { const t = list(stuck, 'and'); s += ` ${t[0].toUpperCase()}${t.slice(1)}.`; }
       s += hand.length === 3 ? ' Shutter, aperture and ISO are all set by hand, so the camera doesn\'t correct the brightness.'
         : hand.length ? ` You set ${list(hand, 'and')} by hand.` : '';
@@ -612,6 +634,7 @@
     box.hidden = !paras.length;
     $('#lab-why-text').innerHTML = paras.map(p => `<p>${esc(p)}</p>`).join('');
     $('#lab-all-a').hidden = !bad || (autoT && autoN && autoI);
+    $('#lab-comp-zero').hidden = !compBig;
     if (keep != null) {
       const d = ref.getBoundingClientRect().top - keep;
       // One column (the picture pinned) scrolls the page; two columns scroll only the side panel, if it can.
@@ -630,7 +653,8 @@
     const safe = E.safeHandheld(st.focal), stab = st.ois && st.support !== 'tripod';
     const noise = r.iso <= 400 ? 'Clean' : r.iso <= 1600 ? 'Very fine grain' : r.iso <= 6400 ? 'Visible grain in shadows' : 'Heavy grain';
     $('#reads').innerHTML = [
-      ['Exposure', expTxt, bar(Math.abs(exp), 3)],
+      // r.comp: the compensation the camera follows (0 in M with ISO set by hand, where the dial does nothing).
+      ['Exposure', expTxt, `${bar(Math.abs(exp), 3)}${r.comp ? `<span>Exposure compensation is at ${compTxt(r.comp)}.</span>` : ''}`],
       ['In focus', `${dof.near.toFixed(dof.near < 10 ? 2 : 0)} m to ${far}`, `<span>Focused on ${esc(o.focusLabel)}${lab.targetPoint(st.focus, st.focal, st.scene).inFrame ? '' : ', which is outside the picture at this zoom'}. Smaller f-number, longer zoom or closer focus = thinner.</span>`],
       ['Background blur', bg < 1 ? 'Sharp' : bg < 6 ? 'Slightly soft' : bg < 20 ? 'Soft' : 'Very soft', `${bar(bg, 40)}<span>The farthest part (${esc(farT.label)}) blurs into ${bg.toFixed(0)} px discs at this size.</span>`],
       ...(mv ? [[mv.label, mo < 1.5 ? 'Frozen' : mo < 8 ? 'Slight motion blur' : 'Streaked', `${bar(mo, 40)}<span>${esc(mv.speed ? mv.speed[0].toUpperCase() + mv.speed.slice(1) : 'Moving')}: moves ${mo.toFixed(0)} px while the shutter is open.</span>`]] : []),
