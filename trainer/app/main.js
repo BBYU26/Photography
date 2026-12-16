@@ -385,7 +385,8 @@
   const COMP_STOPS = E.COMP_DIAL.filter(v => v !== 'C').slice().reverse();
   const nearestIdx = (list, val, f) => { let b = 0; list.forEach((x, i) => { if (Math.abs(Math.log2(f(x)) - Math.log2(val)) < Math.abs(Math.log2(f(list[b])) - Math.log2(val))) b = i; }); return b; };
   const shutterSecs = s => s.dial === 'T' ? s.tTime : 1 / +s.dial.replace('X', '');
-  let labDrag = false, builtFor = '';
+  // whyRef: the lab slider last pressed, so renderWhy can keep it still on screen (see there).
+  let labDrag = false, builtFor = '', whyRef = null;
   function sceneNow() { const sc = LabEng.scene(st.scene); if (sc.id !== st.scene) st.scene = sc.id; if (!sc.targets[st.focus]) st.focus = sc.focus; return sc; }
   function presetBank(id) { const p = (X.presets || []).find(q => q.id === id); return p ? p.bank : ''; }
   function buildLabSide() {
@@ -407,6 +408,7 @@
         ${slider('iso', 'ISO', ISO_STOPS.length, true)}
         <div class="sub" id="lab-autoiso"><span class="sub-label">Auto ISO limit</span>${chips('autoIso', [['AUTO1', 'AUTO1 · 800'], ['AUTO2', 'AUTO2 · 3200'], ['AUTO3', 'AUTO3 · 12800']], st.autoIso)}</div>
         ${slider('comp', 'Exp. comp.', COMP_STOPS.length, false)}
+        <div class="lab-why" id="lab-why" hidden><div id="lab-why-text"></div><button class="chip small" id="lab-all-a">Put shutter, aperture and ISO on A</button></div>
         <p class="note" id="lab-expnote"></p></section>
       <section class="lab-sec"><h3>Lens</h3>
         <div class="sl" data-sl="zoom"><span class="sl-label">Zoom</span><span></span><input type="range" min="18" max="135" step="1" aria-label="Zoom"><output></output></div>
@@ -431,9 +433,19 @@
       if (k === 'iso') { if (on) st.isoDial = String(ISO_STOPS[nearestIdx(ISO_STOPS, r.iso, x => x)]); else st.isoDial = 'A'; }
       changed();
     }));
+    // The button hides itself once all three are on A, so move keyboard focus to the shutter's A toggle.
+    // scrollIntoView brings it into whichever box scrolls (the side panel on a laptop, the page in one
+    // column); then the page scrolls it clear of the sticky header and the pinned lab picture.
+    $('#lab-all-a').addEventListener('click', () => {
+      st.shutterDial = 'A'; st.apertureSwitch = 'A'; st.isoDial = 'A'; changed();
+      const tog = side.querySelector('[data-tog="shutter"]'); tog.focus({ preventScroll: true }); tog.scrollIntoView({ block: 'nearest' });
+      const cover = Math.max(...['header', '.labpic'].map(s => { const e = $(s); return e && getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0; }));
+      const r = tog.getBoundingClientRect();
+      if (r.top < cover + 8 || r.bottom > innerHeight) window.scrollBy(0, r.top - cover - 8);
+    });
     side.querySelectorAll('[data-sl] input').forEach(inp => {
       const id = inp.parentElement.dataset.sl;
-      inp.addEventListener('pointerdown', e => { if (e.button === 0) labDrag = true; });
+      inp.addEventListener('pointerdown', e => { if (e.button === 0) { labDrag = true; whyRef = inp; } });
       inp.addEventListener('input', () => {
         const i = +inp.value;
         if (id === 'shutter') setShutterStop(SHUTTER_STOPS[i]);
@@ -480,16 +492,132 @@
     const tIdx = st.shutterDial === 'T' ? SHUTTER_STOPS.findIndex(s => s.dial === 'T' && s.tTime === st.tTime) : st.shutterDial === 'A' || st.shutterDial === 'B' ? -1 : SHUTTER_STOPS.findIndex(s => s.dial === st.shutterDial && !s.tTime);
     set('shutter', tIdx >= 0 && !st.shutterFine ? tIdx : nearestIdx(SHUTTER_STOPS, r.t, shutterSecs), r.shutterLabel, st.shutterDial === 'A');
     set('aperture', E.APERTURES.indexOf(E.snapAperture(r.n)), `f/${r.n}`, st.apertureSwitch === 'A', E.APERTURES.indexOf(wide));
+    // Auto ISO can't go above the limit chosen below the slider (AUTO1 stops at 800): say when it's there.
+    const atMax = st.isoDial === 'A' && r.iso >= (E.AUTO_ISO[st.autoIso] || 800);
     set('iso', nearestIdx(ISO_STOPS, r.iso, x => x), `ISO ${r.iso}`, st.isoDial === 'A');
+    const isoBox = side.querySelector('[data-sl="iso"]');
+    isoBox.classList.toggle('atmax', atMax);
+    if (atMax) isoBox.querySelector('input').setAttribute('aria-valuetext', `ISO ${r.iso}, set by the camera, at the Auto ISO limit`);
     // On C the rear dial sets the compensation (st.compC, in stops): show that value, dimmed.
     const ci = COMP_STOPS.indexOf(st.compDial), onC = st.compDial === 'C';
-    const compTxt = c => { const s = Math.round(Math.abs(c) * 3), w = Math.floor(s / 3), f = ['', '⅓', '⅔'][s % 3]; return s ? (c > 0 ? '+' : '−') + (w || '') + f : '±0'; };
     set('comp', onC ? nearestIdx(COMP_STOPS, 2 ** (st.compC || 0), v => 2 ** E.compValue(v)) : ci >= 0 ? ci : COMP_STOPS.indexOf('0'), onC ? `C ${compTxt(st.compC || 0)}` : st.compDial === '0' ? '±0' : st.compDial, onC);
     set('zoom', st.focal, `${st.focal} mm`, false);
     $('#lab-autoiso').hidden = st.isoDial !== 'A';
     $('#lab-expnote').textContent = (r.mode === 'M' && st.isoDial !== 'A' ? 'In M with a fixed ISO the compensation dial has no effect. ' : '')
       + (st.apertureSwitch === 'A' ? '' : `Widest aperture at ${st.focal} mm: f/${wide}. `) + `${st.focal} mm frames like ${Math.round(st.focal * 1.5)} mm on full frame.`;
+    renderWhy(r, sc, wide);
     renderReads();
+  }
+  // Putting a setting on A can leave the picture worse, as on the camera: auto ISO stops at its limit
+  // (AUTO1: 800), and the camera fixes the brightness with a slower shutter even when that blurs. When the
+  // picture misses the brightness it should have, or the camera's shutter speed blurs it, say why and
+  // what would help.
+  // Exposure compensation as the dial reads: +1⅔, −⅓, ±0.
+  function compTxt(c) { const s = Math.round(Math.abs(c) * 3), w = Math.floor(s / 3), f = ['', '⅓', '⅔'][s % 3]; return s ? (c > 0 ? '+' : '−') + (w || '') + f : '±0'; }
+  // A shutter speed inside a sentence: 1/6 s, 30 s, 15 min, B.
+  // NBSP, a no-break space, keeps "1/60 s" on one line.
+  const NBSP = String.fromCharCode(160);
+  const sayT = l => l.startsWith('1/') ? `${l}${NBSP}s` : l.endsWith('"') ? `${l.slice(0, -1)}${NBSP}s` : l;
+  function renderWhy(r, sc, wide) {
+    // While a slider is dragged the box keeps its last text: it sits above the Zoom slider, so growing or
+    // shrinking mid-drag would move that slider under the finger. It catches up when the drag ends.
+    const box = $('#lab-why'), o = labOut; if (!box || labDrag) return;
+    // How the picture would come out with program shift set back to 0 (only P uses the shift).
+    const unshifted = () => E.solve({ ...st, shift: 0, sceneEV: window.Lab.scene(st.scene).ev });
+    const autoT = st.shutterDial === 'A', autoN = st.apertureSwitch === 'A', autoI = st.isoDial === 'A';
+    const isoMax = E.AUTO_ISO[st.autoIso] || 800, raiseLimit = autoI && r.iso >= isoMax && st.autoIso !== 'AUTO3';
+    const list = (a, w) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} ${w} ${a[a.length - 1]}`;
+    const off = r.offTarget, dark = off < 0, bad = Math.abs(off) >= 0.67, paras = [];
+    if (bad) {
+      // Which settings on A are stuck at a limit, which are set by hand, and which way to move them.
+      const stuck = [], hand = [], fix = [];
+      if (autoI && dark && r.iso >= isoMax) { stuck.push(`auto ISO has reached its limit (ISO ${isoMax}, ${st.autoIso})`); if (raiseLimit) fix.push('a higher Auto ISO limit'); }
+      if (autoI && !dark && r.iso <= 125) stuck.push('auto ISO can\'t go below 125');
+      if (autoN && dark && r.n <= wide) stuck.push(`the aperture is already as wide as it goes at ${st.focal} mm (f/${wide})`);
+      if (autoN && !dark && r.n >= E.LENS.minN) stuck.push('the aperture is already as small as it goes (f/22)');
+      if (autoT && dark && r.t >= 30) stuck.push('on A the shutter stays open for 30 seconds at most');
+      if (autoT && !dark && r.t <= 1 / 8000) stuck.push(`the mechanical shutter can't go faster than 1/8000${NBSP}s`);
+      // In P the rear dial's program shift can push the aperture to one end: offer undoing it only if that
+      // brings the picture at least ⅔ stop nearer to right, or within ⅓ stop of it.
+      const u = r.mode === 'P' && st.shift ? Math.abs(unshifted().offTarget) : Infinity;
+      if (u < 0.34 || Math.abs(off) - u >= 0.67) fix.push('setting program shift back to 0 (rear dial)');
+      if (!autoT) { hand.push(`the shutter (${sayT(r.shutterLabel)})`); if (dark ? r.t < 30 : r.t > 1 / 8000) fix.push(dark ? 'a slower shutter' : 'a faster shutter'); }
+      if (!autoN) { hand.push(`the aperture (f/${r.n})`); if (dark ? r.n > wide : r.n < E.LENS.minN) fix.push(dark ? 'a wider aperture (smaller f-number)' : 'a smaller aperture (bigger f-number)'); }
+      if (!autoI) { hand.push(`ISO (${r.iso})`); if (dark ? r.iso < 12800 : r.iso > 125) fix.push(dark ? 'a higher ISO' : 'a lower ISO'); }
+      // r.comp is the brightness the camera aims for (0 in M with ISO set by hand, where the dial does nothing).
+      // With compensation set, the Exposure read below counts from the meter, so say what this counts from.
+      const by = `${Math.abs(off).toFixed(1)} stops ${dark ? 'darker' : 'brighter'}`;
+      let s = r.comp ? `The picture is ${by} than your exposure compensation (${compTxt(r.comp)}) asks for.` : `Too ${dark ? 'dark' : 'bright'} by ${Math.abs(off).toFixed(1)} stops.`;
+      if (stuck.length) { const t = list(stuck, 'and'); s += ` ${t[0].toUpperCase()}${t.slice(1)}.`; }
+      s += hand.length === 3 ? ' Shutter, aperture and ISO are all set by hand, so the camera doesn\'t correct the brightness.'
+        : hand.length ? ` You set ${list(hand, 'and')} by hand.` : '';
+      if (fix.length) s += ` For ${dark ? 'more' : 'less'} light, try ${list(fix, 'or')}.`;
+      paras.push(s);
+    }
+    // The camera chose a shutter speed that blurs: camera shake (hand-held only), or the scene's moving
+    // subject streaks. Not when the picture is also too dark: a faster shutter would make that worse, and
+    // the paragraph above already says what to change.
+    if (autoT && o && !(bad && dark)) {
+      // The moving subject counts only while it is in the picture (zooming in can crop it out).
+      const mv = sc.moving, mo = mv ? o.motion[mv.layer] || 0 : 0;
+      const mvL = mv && sc.layers.find(L => L.id === mv.layer), mvKey = mvL && (mvL.target || mvL.id);
+      const mvIn = !mvKey || !sc.targets[mvKey] || lab.targetPoint(mvKey, st.focal, st.scene).inFrame;
+      const lbl = mv ? mv.label.toLowerCase() : '', poss = lbl.endsWith('s') ? `${lbl}'` : `${lbl}'s`;
+      const shake = st.support !== 'tripod' && (o.shake || 0) >= 3, streak = mo >= 8 && mvIn;
+      const what = shake && streak ? `avoid camera shake or freeze the ${lbl}` : shake ? 'avoid camera shake' : streak ? `freeze the ${lbl}` : '';
+      if (what) {
+        // A faster shutter needs light from somewhere else. What the camera adds by itself once the shutter
+        // is set by hand, and what to change by hand. Each needs at least a stop to give, or it isn't offered.
+        // (Marked f-numbers are rounded: f/5.6 to f/4 is a full stop but works out at 0.97, so nRoom adds 0.1.)
+        const isoRoom = autoI ? Math.log2(isoMax / r.iso) : 0, nRoom = Math.log2((r.n / wide) ** 2) + 0.1, auto = [], more = [];
+        if (autoN && nRoom >= 1) auto.push('opens the aperture');
+        if (autoI && isoRoom >= 1) auto.push(`raises ISO (up to ${isoMax})`);
+        if (!autoN && nRoom >= 1) more.push('open the aperture (smaller f-number)');
+        if (autoI && isoRoom < 1 && st.autoIso !== 'AUTO3') more.push('choose a higher Auto ISO limit');
+        if (!autoI) more.push(isoMax / r.iso >= 2 ? 'put ISO on A' : 12800 / r.iso >= 2 ? 'raise ISO' : '');
+        const add = more.filter(Boolean), T = sayT(r.shutterLabel);
+        // With ISO on A and between its floor and its limit, the camera holds Auto ISO's slowest shutter speed
+        // (1/(1.5 × focal length) here, MIN. SHUTTER SPEED: AUTO on the camera) and raises ISO only past it.
+        // Checked against the shutter speed itself: program shift, or ISO rounding to the nearest stop, can
+        // leave the camera's choice slower than that minimum.
+        const minT = E.autoMinShutter(st.focal), atMin = autoI && r.iso > 125 && r.iso < isoMax && Math.abs(Math.log2(r.t / minT)) < 0.1;
+        // In P a positive program shift picks a smaller aperture and so a slower shutter: undoing it trades
+        // back, at the same brightness. Said only when it gains at least a stop, and only as what it gives:
+        // the faster shutter may still not be fast enough.
+        const us = r.mode === 'P' && st.shift > 0 ? unshifted() : null, unshift = us && us.t <= r.t / 2;
+        let s = atMin ? `With ISO on A, the camera picked ${T}: the slowest speed it allows at ${st.focal} mm before raising ISO. That is too slow to ${what}.`
+          : `On A the camera picked ${T} to get the brightness right, which is too slow to ${what}.`;
+        s += ' If you want it sharp, set a faster shutter yourself.';
+        if (auto.length) s += ` The camera then ${list(auto, 'and')} to keep the brightness.`;
+        if (add.length) s += ` To make up the light${auto.length ? ' beyond that' : ''}, ${list(add, 'or')}.`;
+        if (!auto.length && !add.length) s += ' Aperture and ISO can\'t add much more light here, so the picture will come out darker.';
+        if (unshift) s += ` Program shift is also making the shutter slower: with it back at 0 (rear dial), the camera would pick ${sayT(us.shutterLabel)} at f/${us.n} for the same brightness.`;
+        if (atMin) s += ' The lab uses MIN. SHUTTER SPEED: AUTO; on the camera, ISO AUTO SETTING > MIN. SHUTTER SPEED sets that slowest speed.';
+        if (shake) {
+          // The lab cuts shake by 5 stops (÷32) with OIS on: say so only if that leaves it sharp (under 1 px,
+          // the readings' "Sharp").
+          s += st.ois ? ' A tripod also stops shake' : o.shake / 32 < 1 ? ' Turning OIS on, or using a tripod, also stops shake'
+            : ' OIS alone isn\'t enough at this speed, but a tripod stops shake';
+          s += streak ? `, though not the ${poss} movement.` : '.';
+        }
+        paras.push(s);
+      }
+    }
+    // When the box grows or shrinks, the controls below it move. Keep the one in use still on screen (the
+    // slider just let go of, else the focused control) by scrolling the side panel, or the page in one
+    // column, by the same amount; otherwise on a phone the Zoom slider can end up behind the pinned picture.
+    const side = $('#labside'), ae = document.activeElement;
+    const ref = whyRef && whyRef.isConnected ? whyRef : ae && ae !== document.body && side.contains(ae) ? ae : null; whyRef = null;
+    const keep = ref && !box.contains(ref) && (box.compareDocumentPosition(ref) & Node.DOCUMENT_POSITION_FOLLOWING) ? ref.getBoundingClientRect().top : null;
+    box.hidden = !paras.length;
+    $('#lab-why-text').innerHTML = paras.map(p => `<p>${esc(p)}</p>`).join('');
+    $('#lab-all-a').hidden = !bad || (autoT && autoN && autoI);
+    if (keep != null) {
+      const d = ref.getBoundingClientRect().top - keep;
+      // One column (the picture pinned) scrolls the page; two columns scroll only the side panel, if it can.
+      const oneCol = getComputedStyle($('.labpic')).position === 'sticky';
+      if (Math.abs(d) >= 1) { if (oneCol) window.scrollBy(0, d); else if (side.scrollHeight > side.clientHeight + 1) side.scrollTop += d; }
+    }
   }
   function renderReads() {
     const r = app.solved, o = labOut; if (!o) return;
