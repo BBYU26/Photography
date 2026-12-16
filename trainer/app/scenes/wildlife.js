@@ -256,7 +256,7 @@
 
   Lab.addScene({
     id: 'wildlife', name: 'Lakeside wildlife', preset: 'wildlife', light: 'Bright sun', ev: 15,
-    blurb: 'A gull crosses the sky, a deer grazes on the bank and tall grass stands in front. Freeze the wings, then try focusing on the deer behind the grass.',
+    blurb: 'A gull crosses the sky, a deer grazes on the bank and tall grass grows near you. Freeze the wings, then compare focusing on the near grass and on the deer.',
     camH: 1.3, aim: { x: 0, y: 0.05 },
     sky: ['#2f7fd0', '#a9d4f4'], ground: '#3f7ea6',
     layers: [
@@ -281,8 +281,8 @@
       { id: 'freeze', name: 'Freeze the gull', set: { shutter: '2000', aperture: 'A', iso: 'A', autoIso: 'AUTO3', comp: '+⅔', focal: 135, focus: 'bird' },
         why: 'The C2 preset: 1/2000 s freezes the wing beats, and +⅔ exposure compensation stops the bright sky making the bird come out too dark.' },
       // At 135 mm the deer is cut off by the bottom of the picture; at 80 mm all of it shows.
-      { id: 'deer', name: 'Deer by the grass', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO1', focal: 80, focus: 'deer' },
-        why: 'Zoom to 80 mm, open the lens fully and focus on the deer: the tall grass near you turns into a soft haze, so the deer stands out. With grass this close, check that the camera focused on the deer and not the grass.' }
+      { id: 'deer', name: 'Deer on the ground', set: { shutter: '500', aperture: 'A', iso: 'A', autoIso: 'AUTO3', focal: 80, focus: 'deer' },
+        why: 'The C2 preset\'s dials for animals on the ground: 1/500 s is plenty for a grazing deer, so in this sun the camera can use ISO 125 and f/9, against ISO 320 at 1/2000 s for the gull. At 80 mm the whole deer fits in the picture.' }
     ]
   });
 })();

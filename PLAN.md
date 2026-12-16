@@ -92,9 +92,9 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
   - Mountain lake: sharp front to back, freeze the splash, softer water.
   - Golden-hour portrait: soft background, person and place.
   - City street: freeze the walker, show the movement.
-  - Lakeside wildlife: freeze the gull, deer by the grass.
+  - Lakeside wildlife: freeze the gull, deer on the ground.
 
-  Each sets shutter, aperture, ISO, auto ISO limit, exposure compensation, zoom, focus and tripod, so it comes out the same whatever was set before. The UV filter stays as it is, so the ghosts in night scenes still follow it. It shows a note labelled as advice, plus how to set it on the camera; that line is written from the same settings. Where a C1–C7 preset covers the shot, the shot uses its dials. Each was checked in the lab, and the notes say what it costs. Sharp cars at night needs ISO 12800 and is still 0.6 stop dark; 1/500 s would be 1.6 stops dark. Freezing the cyclist at night is 2 stops dark. Bright sun keeps the waterfall to 1/60 s, so the note mentions an ND filter, which isn't in the kit. The note changes only when a shot is pressed or the scene changes, so it never moves the sliders while one is dragged.
+  Each sets shutter, aperture, ISO, auto ISO limit, exposure compensation, zoom, focus and tripod, so it comes out the same whatever was set before. The UV filter stays as it is, so the ghosts in night scenes still follow it. It shows a note labelled as advice, plus how to set it on the camera; that line is written from the same settings. Where a C1–C7 preset covers the shot, the shot uses its dials; in a preset's scene, a shot on auto ISO uses that bank's AUTO limit (except "Less grain", whose point is AUTO1). Each was checked in the lab, and the notes say what it costs. Sharp cars at night needs ISO 12800 and is still 0.6 stop dark; 1/500 s would be 1.6 stops dark. Freezing the cyclist at night is 2 stops dark. Bright sun keeps the waterfall to 1/60 s, so the note mentions an ND filter, which isn't in the kit. The note changes only when a shot is pressed or the scene changes, so it never moves the sliders while one is dragged.
 
 ## Check on the camera (things the manual text could not settle)
 
@@ -110,6 +110,7 @@ When Bobby checks one of these on the camera, update the 3D model or the explain
 - Whether the filter has a front thread, and whether the lens hood fits over it at 18 mm.
 - The set-up folders under the wrench: what the title says once you are inside a folder (the trainer shows the folder's name), whether ◀ and BACK both go back to the list of folders, and where ▲ and ▼ go past the first or last folder (the trainer runs on into the next icon's settings).
 - In P with ISO on A: whether program shift (rear dial) can pick a shutter speed slower than MIN. SHUTTER SPEED while ISO is still below its limit. The lab lets it: its P mode raises ISO to suit the aperture the shifted program picked, then runs the shifted program again at that ISO, which closes the aperture and leaves the shutter only part of the way to the minimum.
+- On T, whether the rear command dial steps in ⅓ stops between 2 and 4 seconds (2.5 s, 3 s). The lab's "Light trails" note says about 3 seconds would land on 0; the lab's own T choices are only 2, 4, 8, 15 and 30 seconds.
 - The menu's icon column: whether a MY icon shows while MY MENU is empty, and whether firmware 4.32 still labels the language item 言語/LANG.
 
 ## Known issues (noted in reviews, not fixed yet)
