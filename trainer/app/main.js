@@ -577,17 +577,22 @@
     // changes the picture by more than a stop, say it is the cause and offer ±0. Up to a stop stays quiet: the
     // night preset takes off ⅔. Measured against the same settings at ±0, so nothing is said where the dial
     // does nothing (M with ISO set by hand) or where the camera is at a limit and can't follow it. Shutter,
-    // aperture and ISO move in ⅓ stops, so the measured change can be ⅓ stop off the dial: within half a stop,
-    // quote the dial. The flag goes by the figure quoted.
-    const compBy0 = r.comp ? r.error - E.solve({ ...st, compDial: '0', sceneEV: window.Lab.scene(st.scene).ev }).error : 0;
-    const compBy = Math.abs(compBy0 - r.comp) < 0.5 ? r.comp : compBy0;
-    const compBig = Math.round(Math.abs(compBy) * 3) >= 4;
+    // aperture and ISO move in steps of about ⅓ stop (a few are nearer 0.4), so the measured change can be that
+    // far off the dial: within half a stop, quote the dial. The flag goes by the figure quoted. It also needs the
+    // picture to be off the meter the dial's way: in P, program shift with ISO set by hand can leave a picture
+    // bright with the dial below 0, and then the dial isn't why it looks the way it does.
+    const z = r.comp ? E.solve({ ...st, compDial: '0', sceneEV: window.Lab.scene(st.scene).ev }) : null;
+    const compBy0 = z ? r.error - z.error : 0;
+    const compBy = Math.abs(compBy0 - r.comp) < 0.5 ? r.comp : compBy0, up = compBy > 0;
+    const compBig = Math.round(Math.abs(compBy) * 3) >= 4 && (up ? r.error >= 0.67 : r.error <= -0.67);
     // The camera can follow the compensation only part of the way (it reaches a limit): the paragraph below then
     // says how far short it falls and what to change, for when the compensation is meant.
     const compShort = compBig && bad && (off > 0) === (r.comp < 0);
     if (compBig) {
-      const up = compBy > 0;
-      paras.push(`Exposure compensation is at ${compTxt(r.comp)}, so the camera makes this picture ${compTxt(Math.abs(compBy)).slice(1)} stops ${up ? 'brighter' : 'darker'} than it would at ±0. That is why it looks so ${up ? 'bright' : 'dark'}. Turning the exposure compensation dial in the Camera tab moves this slider too, and like the real dial it stays where you left it. If you didn't mean it, set it back to ±0.`);
+      // At ±0 the picture can miss the same way by itself (a fast shutter at night): the dial is then only part of why.
+      const look = up ? 'bright' : 'dark', also = up ? z.error >= 0.67 : z.error <= -0.67;
+      const why = also ? `That is part of why it looks so ${look}: even at ±0 it would come out ${Math.abs(z.error).toFixed(1)} stops too ${look}.` : `That is why it looks so ${look}.`;
+      paras.push(`Exposure compensation is at ${compTxt(r.comp)}, so the camera makes this picture ${compTxt(Math.abs(compBy)).slice(1)} stops ${up ? 'brighter' : 'darker'} than it would at ±0. ${why} Turning the exposure compensation dial in the Camera tab moves this slider too, and like the real dial it stays where you left it. If you didn't mean it, set it back to ±0.`);
     }
     if (bad) {
       // Which settings on A are stuck at a limit, which are set by hand, and which way to move them.
