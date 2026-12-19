@@ -134,6 +134,20 @@ X.presets.forEach(p => {
     if (names.length && !names.includes(m.v) && !names.some(n => m.v.startsWith(n))) warn(`preset ${p.id}: ${m.id} = "${m.v}" is not one of: ${names.join(' | ')}`);
   });
 });
+// A bank saves whatever the camera is set to, so a setting one preset changes and another leaves out
+// carries over into the other bank. Every preset therefore lists every bank setting any preset lists,
+// each once (the drive setting once per burst position), and every dial set lists the same dials.
+const bankKey = m => m.id === 'drive-setting' ? `${m.id} ${m.v.split(' ')[0]}` : m.id;
+const bankKeys = new Set(X.presets.flatMap(p => p.menu.filter(m => !m.once).map(bankKey)));
+const DIALS_EVERYWHERE = ['shutter-dial', 'lens-aperture-switch', 'iso-dial', 'exp-comp-dial', 'drive-dial', 'focus-mode', 'lens-ois-switch'];
+X.presets.forEach(p => {
+  const keys = p.menu.filter(m => !m.once).map(bankKey);
+  bankKeys.forEach(k => { if (!keys.includes(k)) err(`preset ${p.id}: no value for ${k}, so it would carry over from another bank`); });
+  keys.forEach((k, i) => { if (keys.indexOf(k) !== i) err(`preset ${p.id}: ${k} is listed twice`); });
+  [p.dials].concat(p.altDials ? [p.altDials.dials] : []).forEach(list => DIALS_EVERYWHERE.forEach(c => {
+    if (!list.some(d => d.control === c)) err(`preset ${p.id}: a dial set has no row for ${c}`);
+  }));
+});
 
 // Lab scenes: unique ids, sensible layers and targets, and every preset points at a real scene.
 sceneFileErrors.forEach(m => err(`scene file ${m}`));
