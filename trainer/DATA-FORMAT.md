@@ -137,6 +137,12 @@ light, or another scene with that target, when the current scene lacks it), `foc
 Each preset has `scene: '<scene id>'`: applying the preset in the lab switches to that scene. Each preset's own scene
 names it back with `preset: '<preset id>'`, which puts the bank (C1–C7) on its tile.
 
+Every preset gives a value for every bank setting that any preset lists (the drive setting once for CH and once
+for CL), and every dial set has a row for the shutter, aperture switch, ISO, exposure compensation and drive dials,
+the focus lever and the OIS switch. A bank saves whatever the camera is set to, so a setting one preset left out
+would carry over from the bank made before it. `tools/check-data.js` fails if a row is missing. Add new rows at the
+end of a list: the tick boxes are keyed by row number, so inserting a row in the middle moves Bobby's ticks.
+
 ## `data/care.js`: `XT5.care`
 
 The Care tab. `#care/<section id>` opens it at that section, and a lesson step can link there with `show: 'care:<section id>'`.

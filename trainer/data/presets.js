@@ -3,6 +3,9 @@ window.XT5 = window.XT5 || {};
 // dials: physical controls (not stored in banks). menu: settings to save in the bank;
 // rows with once: true are set-up items you set once (they are not part of a bank).
 // Option names follow the menu data; combined values (e.g. "SUBJECT DETECTION ON: BIRD") name the sub-choice.
+// Every preset gives a value for every bank setting that any preset lists, and every dial set lists the same
+// dials: a bank saves whatever the camera is set to, so a setting left out would carry over from the last bank.
+// New rows go at the end of a list, because the tick boxes are keyed by row number. tools/check-data.js checks this.
 XT5.presets = [
   {
     id: 'landscape', name: 'Landscape and architecture', bank: 'C3', scene: 'landscape',
@@ -14,7 +17,8 @@ XT5.presets = [
       { control: 'iso-dial', v: '250', why: 'Low ISO for clean detail; 250 is the lowest that allows DYNAMIC RANGE 200%.' },
       { control: 'exp-comp-dial', v: '0', why: 'Start here; turn to -⅓ or -⅔ if a bright sky loses its colour.' },
       { control: 'drive-dial', v: 'S', why: 'One frame at a time.' },
-      { control: 'focus-mode', v: 'S', why: 'Nothing moves, so focus once and lock.' }
+      { control: 'focus-mode', v: 'S', why: 'Nothing moves, so focus once and lock.' },
+      { control: 'lens-ois-switch', v: 'ON', why: 'Stabilisation for hand-held shots. On a tripod at dusk, turn it OFF (advice).' }
     ],
     menu: [
       { id: 'film-simulation', v: 'Velvia/VIVID', why: 'Saturated greens and blues for nature. For buildings try CLASSIC CHROME or PROVIA/STANDARD.' },
@@ -26,7 +30,24 @@ XT5.presets = [
       { id: 'photometry', v: 'MULTI', why: 'Reads the whole scene; fine for most landscapes.' },
       { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'Reliable and free of the distortion an electronic shutter can add.' },
       { id: 'electronic-level-setting', v: '2D', once: true, why: 'Shows a level line so horizons and buildings come out straight.' },
-      { id: 'framing-guideline', v: 'GRID 9', once: true, why: 'Rule-of-thirds grid for placing the horizon.' }
+      { id: 'framing-guideline', v: 'GRID 9', once: true, why: 'Rule-of-thirds grid for placing the horizon.' },
+      { id: 'white-balance', v: 'AUTO', why: 'Natural colour in daylight. AMBIENCE PRIORITY keeps the warmth of golden hour.' },
+      { id: 'grain-effect', v: 'OFF', why: 'Clean files for fine detail.' },
+      { id: 'smooth-skin-effect', v: 'OFF', why: 'Only for portraits.' },
+      { id: 'long-exposure-nr', v: 'ON', why: 'Only acts on long exposures, such as dusk shots on a tripod. It makes the camera wait as long again after each one.' },
+      { id: 'iso-auto-setting', v: 'AUTO1', why: 'Only used if you turn the ISO dial to A: it keeps ISO low (up to 800).' },
+      { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
+      { id: 'face-eye-detection-setting', v: 'OFF', why: 'You choose the focus point; a passer-by\'s face shouldn\'t take it.' },
+      { id: 'subject-detection-setting', v: 'OFF', why: 'Nothing to track in a still scene.' },
+      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'Only used with the focus lever on C. SET 1 is the all-round choice.' },
+      { id: 'pre-af', v: 'OFF', why: 'Saves battery.' },
+      { id: 'af-mf', v: 'OFF', why: 'Not needed for distant scenes; it is on in the close-ups bank (C6).' },
+      { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
+      { id: 'af-illuminator', v: 'OFF', why: 'The lamp is for subjects close by, not a distant view (advice).' },
+      { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
+      { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'Only used on the CL position. The same rate as in the other banks.' },
+      { id: 'self-timer', v: 'OFF', why: 'Set 2 SEC for tripod shots at dusk, then back to OFF.' },
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, turn the lens\'s OIS switch off, which overrides this.' }
     ],
     tips: ['Golden hour (the hour after sunrise and before sunset) gives the warmest light.', 'For buildings keep the camera level so vertical lines stay vertical; step back and zoom in rather than tilting up.', 'At dusk use a tripod and the 2-second self-timer, and take the UV filter off if there are bright lights in the frame.']
   },
@@ -39,7 +60,8 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO covers the light that 1/2000 s takes away.' },
       { control: 'exp-comp-dial', v: '+⅔', why: 'A bright sky fools the meter into making the bird too dark; +⅔ to +1 corrects it.' },
       { control: 'drive-dial', v: 'CH', why: 'Fast bursts (15 fps, saved in the bank) catch the best wing position.' },
-      { control: 'focus-mode', v: 'C', why: 'Continuous focus for a subject that never stops.' }
+      { control: 'focus-mode', v: 'C', why: 'Continuous focus for a subject that never stops.' },
+      { control: 'lens-ois-switch', v: 'ON', why: 'Steadies the view at 135 mm so the bird is easier to follow.' }
     ],
     dialsTitle: 'Birds in flight',
     altDials: {
@@ -50,7 +72,8 @@ XT5.presets = [
         { control: 'iso-dial', v: 'A', why: 'Auto ISO keeps the shutter at 1/500 as the light drops.' },
         { control: 'exp-comp-dial', v: '0', why: 'Add +⅓ to +⅔ for a dark animal, take some off for a white one.' },
         { control: 'drive-dial', v: 'CL', why: 'Slower bursts (5 fps, also saved in the bank) for a choice of pose and eye contact.' },
-        { control: 'focus-mode', v: 'C', why: 'Continuous focus keeps tracking as the animal moves.' }
+        { control: 'focus-mode', v: 'C', why: 'Continuous focus keeps tracking as the animal moves.' },
+        { control: 'lens-ois-switch', v: 'ON', why: 'Steadies the view at 135 mm.' }
       ]
     },
     menu: [
@@ -63,7 +86,22 @@ XT5.presets = [
       { id: 'film-simulation', v: 'PROVIA/STANDARD', why: 'True-to-life fur and feather colour.' },
       { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'The electronic shutter can bend fast-moving wings and legs. Use ELECTRONIC SHUTTER only for skittish animals that startle at the sound.' },
       { id: 'pre-af', v: 'OFF', why: 'Saves battery; you will be half-pressing anyway.' },
-      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steadier viewfinder at 135 mm makes it easier to follow the subject.' }
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steadier viewfinder at 135 mm makes it easier to follow the subject.' },
+      { id: 'white-balance', v: 'AUTO', why: 'True colour as the light changes through the day.' },
+      { id: 'dynamic-range', v: 'AUTO', why: 'Protects a bright sky behind the subject where it can.' },
+      { id: 'color-chrome-effect', v: 'WEAK', why: 'Keeps texture in brightly coloured feathers.' },
+      { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves the sky\'s blue as it is, so it doesn\'t pull the eye from the subject.' },
+      { id: 'grain-effect', v: 'OFF', why: 'High ISO already adds grain.' },
+      { id: 'smooth-skin-effect', v: 'OFF', why: 'Only for portraits.' },
+      { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing, for the high ISOs that fast shutter speeds need.' },
+      { id: 'long-exposure-nr', v: 'OFF', why: 'Not needed at fast shutter speeds.' },
+      { id: 'photometry', v: 'MULTI', why: 'Reads the whole frame; correct for a bright sky with the exposure compensation dial.' },
+      { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
+      { id: 'face-eye-detection-setting', v: 'OFF', why: 'Subject detection is on instead: turning one on turns the other off.' },
+      { id: 'af-mf', v: 'OFF', why: 'Keeps your hand off the focus ring while tracking.' },
+      { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
+      { id: 'af-illuminator', v: 'OFF', why: 'The lamp is for subjects close by, and it can startle animals (advice).' },
+      { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' }
     ],
     tips: ['Pick a bird up in the viewfinder early and follow it before you press; shoot short bursts as it turns towards you.', 'For animals, get down to their eye level and focus on the eye.', 'Keep AFON or the half-pressed shutter held to keep tracking.', '135 mm is short for small birds: crop afterwards, and note how often you wish you had more reach (the My photos tab counts this).']
   },
@@ -79,7 +117,8 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO, with limits saved in the bank.' },
       { control: 'exp-comp-dial', v: '-⅔', why: 'Night should look dark: the meter tries to make it grey and burns out the lights. Take off ⅔ to 1 stop.' },
       { control: 'drive-dial', v: 'S', why: 'Take two or three frames of each scene by hand; one is usually sharpest.' },
-      { control: 'lens-ois-switch', v: 'ON', why: 'Stabilisation lets you hold much slower speeds (Fujifilm rates the lens at 5 stops).' }
+      { control: 'lens-ois-switch', v: 'ON', why: 'Stabilisation lets you hold much slower speeds (Fujifilm rates the lens at 5 stops).' },
+      { control: 'focus-mode', v: 'S', why: 'Focus once on a lit edge, then shoot. If autofocus keeps hunting, switch to M and focus by hand.' }
     ],
     altDials: {
       title: 'On a tripod',
@@ -90,7 +129,8 @@ XT5.presets = [
         { control: 'iso-dial', v: '125', why: 'The lowest ISO for the cleanest picture: the tripod gives you all the time you need.' },
         { control: 'exp-comp-dial', v: '0', why: 'In M (T) the exposure scale guides you; aim a little below 0.' },
         { control: 'drive-dial', v: 'S', why: 'One long exposure at a time.' },
-        { control: 'lens-ois-switch', v: 'OFF', why: 'On a tripod, stabilisation has nothing to correct and can add slight blur (advice).' }
+        { control: 'lens-ois-switch', v: 'OFF', why: 'On a tripod, stabilisation has nothing to correct and can add slight blur (advice).' },
+        { control: 'focus-mode', v: 'S', why: 'Focus once on a lit edge; on a tripod it stays put. If autofocus keeps hunting, switch to M.' }
       ]
     },
     menu: [
@@ -104,7 +144,21 @@ XT5.presets = [
       { id: 'af-mode', v: 'SINGLE POINT', why: 'Put the point on a lit edge or a light: autofocus needs some contrast in the dark.' },
       { id: 'af-illuminator', v: 'ON', why: 'The small lamp helps autofocus in the dark. Turn it off around people.' },
       { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'If autofocus gives up, focus by hand on a light and watch the highlight.' },
-      { id: 'self-timer', v: '2 SEC', why: 'On a tripod, the 2-second delay stops your finger shaking the camera. Set it back to OFF for hand-held shots.' }
+      { id: 'self-timer', v: '2 SEC', why: 'On a tripod, the 2-second delay stops your finger shaking the camera. Set it back to OFF for hand-held shots.' },
+      { id: 'color-chrome-effect', v: 'WEAK', why: 'Keeps texture in bright neon and coloured signs.' },
+      { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves the blue-hour sky as it is.' },
+      { id: 'grain-effect', v: 'OFF', why: 'High ISO already adds grain.' },
+      { id: 'smooth-skin-effect', v: 'OFF', why: 'Only for portraits.' },
+      { id: 'photometry', v: 'MULTI', why: 'Reads the whole scene. Hand-held, the −⅔ on the dial keeps it looking like night; on a tripod, follow the exposure scale.' },
+      { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
+      { id: 'face-eye-detection-setting', v: 'OFF', why: 'You put the focus point on a lit edge yourself.' },
+      { id: 'subject-detection-setting', v: 'OFF', why: 'Nothing to track.' },
+      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'Only used with the focus lever on C. SET 1 is the all-round choice.' },
+      { id: 'pre-af', v: 'OFF', why: 'Saves battery on a long evening.' },
+      { id: 'af-mf', v: 'OFF', why: 'If autofocus gives up, switch the focus lever to M instead.' },
+      { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
+      { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'Only used on the CL position. The same rate as in the other banks.' },
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, the lens\'s OIS switch (OFF) overrides this.' }
     ],
     tips: ['Blue hour, the 20–40 minutes after sunset, gives a deep blue sky instead of black.', 'Take the UV filter off when street lights or a bright moon are in the frame: it causes ghost reflections (see the Kit tab).', 'Hand-held at 18 mm with stabilisation you can often get sharp shots at 1/8 s or slower: brace against a wall and press gently.', 'Your Pixel\'s Night Sight merged many frames into one. The X-T5 records a single exposure, so a tripod (or a steady surface) does that job instead.']
   },
@@ -119,15 +173,35 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO keeps the shutter fast enough for a sharp face.' },
       { control: 'exp-comp-dial', v: '0', why: 'Try +⅓ for bright, airy skin tones.' },
       { control: 'drive-dial', v: 'S', why: 'One frame at a time; CL if they are laughing or moving.' },
-      { control: 'focus-mode', v: 'S', why: 'Lock focus on the eye; switch to C for children.' }
+      { control: 'focus-mode', v: 'S', why: 'Lock focus on the eye; switch to C for children.' },
+      { control: 'lens-ois-switch', v: 'ON', why: 'Steadies the view at 135 mm.' }
     ],
     menu: [
       { id: 'face-eye-detection-setting', v: 'FACE DETECTION ON: EYE AUTO', why: 'Finds faces and focuses on the nearer eye.' },
       { id: 'film-simulation', v: 'PRO Neg. Std', why: 'Soft contrast and natural skin. Try ASTIA/SOFT for brighter colour or CLASSIC Neg. for a moody look.' },
       { id: 'smooth-skin-effect', v: 'WEAK', why: 'A gentle smoothing of skin texture in the JPEG (the RAW is untouched).' },
       { id: 'white-balance', v: 'AUTO', why: 'Fine in most light; AMBIENCE PRIORITY keeps the warmth of evening light.' },
-      { id: 'iso-auto-setting', v: 'AUTO2', why: 'Up to ISO 3200 indoors without too much grain.' },
-      { id: 'af-mode', v: 'SINGLE POINT', why: 'Used when no face is found; face detection takes over when it finds one.' }
+      { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Up to ISO 3200 indoors without too much grain. AUTO2 is set up the same way in C1 and C6; 1/250 s also freezes a laugh or a turn of the head.' },
+      { id: 'af-mode', v: 'SINGLE POINT', why: 'Used when no face is found; face detection takes over when it finds one.' },
+      { id: 'dynamic-range', v: 'AUTO', why: 'Protects bright skies and white clothes where it can.' },
+      { id: 'color-chrome-effect', v: 'OFF', why: 'Skin isn\'t strongly coloured, so there is nothing for it to do.' },
+      { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves blues as they are.' },
+      { id: 'grain-effect', v: 'OFF', why: 'Keeps skin clean and smooth.' },
+      { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing.' },
+      { id: 'long-exposure-nr', v: 'OFF', why: 'Not needed at portrait shutter speeds.' },
+      { id: 'photometry', v: 'MULTI', why: 'With face detection on, the camera sets the exposure for the face.' },
+      { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'Reliable under any lighting. Switch to ELECTRONIC SHUTTER when you need to be silent.' },
+      { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
+      { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
+      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'For children, with the focus lever on C: SET 1 is the all-round choice.' },
+      { id: 'pre-af', v: 'OFF', why: 'Saves battery.' },
+      { id: 'af-mf', v: 'OFF', why: 'Not needed: eye detection does the fine focusing.' },
+      { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
+      { id: 'af-illuminator', v: 'OFF', why: 'No lamp shining in someone\'s eyes.' },
+      { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
+      { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'For the CL position, when they are laughing or moving.' },
+      { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'Steady framing at 135 mm.' }
     ],
     tips: ['Put distance between the person and the background: the further away the background, the softer it gets.', 'Open shade or a bright overcast day gives the softest light on faces.', 'Focus on the eye nearest to you.']
   },
@@ -141,7 +215,8 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO with a minimum shutter speed (menu below) keeps walking people sharp.' },
       { control: 'exp-comp-dial', v: '0', why: 'Adjust for dark alleys or bright squares as you go.' },
       { control: 'drive-dial', v: 'S', why: 'Single frames; CL for a moment that is unfolding.' },
-      { control: 'focus-mode', v: 'S', why: 'Quick focus and shoot; C if you follow someone walking.' }
+      { control: 'focus-mode', v: 'S', why: 'Quick focus and shoot; C if you follow someone walking.' },
+      { control: 'lens-ois-switch', v: 'ON', why: 'Stabilisation helps in dim streets and at 135 mm.' }
     ],
     menu: [
       { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Up to ISO 3200 while keeping 1/250 s, fast enough for people walking.' },
@@ -150,7 +225,25 @@ XT5.presets = [
       { id: 'color-chrome-effect', v: 'WEAK', why: 'Keeps texture in bright signs and painted walls.' },
       { id: 'dynamic-range', v: 'AUTO', why: 'Lets the camera protect highlights in harsh sun and shade.' },
       { id: 'face-eye-detection-setting', v: 'FACE DETECTION ON: EYE AUTO', why: 'Picks out people in a busy frame.' },
-      { id: 'af-mode', v: 'ZONE', why: 'Quicker than a single point when things happen fast.' }
+      { id: 'af-mode', v: 'ZONE', why: 'Quicker than a single point when things happen fast.' },
+      { id: 'white-balance', v: 'AUTO', why: 'Handles sun, shade and shop lights as you walk.' },
+      { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves blues as they are.' },
+      { id: 'smooth-skin-effect', v: 'OFF', why: 'Only for portraits.' },
+      { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing.' },
+      { id: 'long-exposure-nr', v: 'OFF', why: 'Not needed at street shutter speeds.' },
+      { id: 'photometry', v: 'MULTI', why: 'Reads the whole scene; fine for most streets.' },
+      { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'Reliable under any light. In quiet places switch to ELECTRONIC SHUTTER (see the tips below).' },
+      { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
+      { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
+      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'For following someone with the focus lever on C: SET 1 is the all-round choice.' },
+      { id: 'pre-af', v: 'OFF', why: 'Saves battery on a long walk.' },
+      { id: 'af-mf', v: 'OFF', why: 'Not needed when you shoot quickly.' },
+      { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
+      { id: 'af-illuminator', v: 'OFF', why: 'Stay discreet: no lamp lighting up as you focus.' },
+      { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
+      { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'For the CL position, when a moment is unfolding.' },
+      { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view while you frame.' }
     ],
     tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.']
   },
@@ -165,7 +258,8 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO raises the ISO to keep the shutter fast, for a flower that may move.' },
       { control: 'exp-comp-dial', v: '0', why: 'Take some off for white or bright yellow petals.' },
       { control: 'drive-dial', v: 'S', why: 'One careful frame at a time.' },
-      { control: 'focus-mode', v: 'S', why: 'Focus on one point, then fine-tune by hand (AF+MF below).' }
+      { control: 'focus-mode', v: 'S', why: 'Focus on one point, then fine-tune by hand (AF+MF below).' },
+      { control: 'lens-ois-switch', v: 'ON', why: 'At 135 mm and close up, small shakes look big; stabilisation steadies them. OFF on a tripod.' }
     ],
     menu: [
       { id: 'af-mode', v: 'SINGLE POINT', why: 'Put the point exactly on the part that must be sharp (a stamen, a drop of water).' },
@@ -173,7 +267,26 @@ XT5.presets = [
       { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Outlines the sharpest edges in colour while you fine-tune.' },
       { id: 'film-simulation', v: 'Velvia/VIVID', why: 'Rich colour for petals and leaves.' },
       { id: 'color-chrome-effect', v: 'STRONG', why: 'Stops saturated reds and yellows turning into flat blobs of colour.' },
-      { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Flowers sway: 1/250 s keeps slow movement small, but a breeze needs a faster shutter (try Garden flowers in the effects lab).' }
+      { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Flowers sway: 1/250 s keeps slow movement small, but a breeze needs a faster shutter (try Garden flowers in the effects lab).' },
+      { id: 'white-balance', v: 'AUTO', why: 'Natural petal colour in sun and shade.' },
+      { id: 'dynamic-range', v: 'AUTO', why: 'Protects white and pale petals in bright sun where it can.' },
+      { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves blue flowers as they are.' },
+      { id: 'grain-effect', v: 'OFF', why: 'Clean files for fine detail in petals.' },
+      { id: 'smooth-skin-effect', v: 'OFF', why: 'Only for portraits.' },
+      { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing.' },
+      { id: 'long-exposure-nr', v: 'OFF', why: 'Not needed at close-up shutter speeds.' },
+      { id: 'photometry', v: 'MULTI', why: 'Reads the whole frame; take some off with the dial for white petals.' },
+      { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'Reliable, and the electronic shutter can bend a flower moving in the breeze.' },
+      { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
+      { id: 'face-eye-detection-setting', v: 'OFF', why: 'No faces here: you place the focus point yourself.' },
+      { id: 'subject-detection-setting', v: 'OFF', why: 'Nothing to track.' },
+      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'Only used with the focus lever on C. SET 1 is the all-round choice.' },
+      { id: 'pre-af', v: 'OFF', why: 'Saves battery.' },
+      { id: 'af-illuminator', v: 'ON', why: 'Up close, the lamp can help autofocus in deep shade (advice).' },
+      { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
+      { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'Only used on the CL position. The same rate as in the other banks.' },
+      { id: 'self-timer', v: 'OFF', why: 'Set 2 SEC on a tripod (see the tips below), then back to OFF.' },
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm while you fine-tune focus.' }
     ],
     tips: ['Overcast light or shade is kinder to flowers than harsh sun.', 'Move your feet, not the zoom: at 135 mm get as close as the camera will still focus.', 'On a still day, use a tripod and the 2-second self-timer.']
   },
@@ -186,7 +299,8 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO does the rest.' },
       { control: 'exp-comp-dial', v: '0', why: 'Take off ⅔ for a spotlit speaker against a dark stage; add some if bright slides are behind them.' },
       { control: 'drive-dial', v: 'CL', why: 'Two or three frames per moment so you get one without blinking or mid-word.' },
-      { control: 'focus-mode', v: 'S', why: 'Speakers mostly stand still; face detection does the work.' }
+      { control: 'focus-mode', v: 'S', why: 'Speakers mostly stand still; face detection does the work.' },
+      { control: 'lens-ois-switch', v: 'ON', why: 'Steadies the view at 135 mm from the back of the hall.' }
     ],
     menu: [
       { id: 'shutter-type', v: 'ELECTRONIC SHUTTER', why: 'Completely silent, so you do not disturb the room.' },
@@ -198,14 +312,32 @@ XT5.presets = [
       { id: 'af-illuminator', v: 'OFF', why: 'No lamp shining at speakers.' },
       { id: 'es-shutter-volume', v: 'Mute', once: true, why: 'No fake shutter sound.' },
       { id: 'af-beep-vol', v: 'Mute', once: true, why: 'No focus beep.' },
-      { id: 'operation-vol', v: 'Mute', once: true, why: 'No button sounds.' }
+      { id: 'operation-vol', v: 'Mute', once: true, why: 'No button sounds.' },
+      { id: 'dynamic-range', v: 'AUTO', why: 'Protects bright slides and spotlights where it can.' },
+      { id: 'color-chrome-effect', v: 'OFF', why: 'Little strong colour to protect on a stage.' },
+      { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves blues as they are.' },
+      { id: 'grain-effect', v: 'OFF', why: 'High ISO already adds grain.' },
+      { id: 'smooth-skin-effect', v: 'OFF', why: 'Faces are small in the frame; leave it off.' },
+      { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing, for the high ISOs of dim halls.' },
+      { id: 'long-exposure-nr', v: 'OFF', why: 'It has no effect with the electronic shutter anyway.' },
+      { id: 'photometry', v: 'MULTI', why: 'With face detection on, the camera sets the exposure for the speaker\'s face.' },
+      { id: 'af-mode', v: 'SINGLE POINT', why: 'Used when no face is found; face detection takes over when it finds one.' },
+      { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
+      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'For a speaker who walks about, with the focus lever on C: SET 1 is the all-round choice.' },
+      { id: 'pre-af', v: 'OFF', why: 'Saves battery over a long day.' },
+      { id: 'af-mf', v: 'OFF', why: 'Not needed: face detection does the fine focusing.' },
+      { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
+      { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position, which this bank doesn\'t use.' },
+      { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'The CL position you use here: a few frames for each gesture.' },
+      { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm.' }
     ],
     tips: ['If you see banding, set the shutter speed to 1/100 or 1/50 (where the mains is 50 Hz) or use FLICKERLESS S.S. SETTING to match the lights.', 'Work from the side aisles and the back; 135 mm reaches the stage from there.', 'Check with the organisers before the event what is allowed.']
   }
 ];
 
 XT5.presetNotes = [
-  'Set the menu settings of one preset on the camera (the trainer\'s checklist helps).',
+  'Set the menu settings of one preset on the camera (the trainer\'s checklist helps). Set every row, even ones that look unchanged: a bank saves whatever the camera is set to, so a setting you skip keeps the value from the last bank you made. Every preset lists the same settings for that reason.',
   'Go to IMAGE QUALITY SETTING › EDIT/SAVE CUSTOM SETTING, choose CREATE NEW for the bank (C1 to C7) and confirm. The camera saves its current settings there.',
   'Rename the bank with EDIT CUSTOM NAME so it shows "STREET" and not "CUSTOM 1".',
   'Recall a bank from the first tile of the Q menu, or from IMAGE QUALITY SETTING › SELECT CUSTOM SETTING.',
