@@ -411,7 +411,7 @@
         ${slider('shutter', 'Shutter', SHUTTER_STOPS.length, true)}
         ${slider('aperture', 'Aperture', E.APERTURES.length, true)}
         ${slider('iso', 'ISO', ISO_STOPS.length, true)}
-        <div class="sub" id="lab-autoiso"><span class="sub-label">Auto ISO limit</span>${chips('autoIso', [['AUTO1', 'AUTO1 · 800'], ['AUTO2', 'AUTO2 · 3200'], ['AUTO3', 'AUTO3 · 12800']], st.autoIso)}</div>
+        <div class="sub" id="lab-autoiso"><span class="sub-label">Auto ISO limit</span>${chips('autoIso', Object.entries(E.AUTO_ISO).map(([k, max]) => [k, `${k} · ${max}`]), st.autoIso)}</div>
         ${slider('comp', 'Exp. comp.', COMP_STOPS.length, false)}
         <div class="lab-why" id="lab-why" hidden><div id="lab-why-text"></div><button class="chip small" id="lab-comp-zero">Set exp. comp. to ±0</button> <button class="chip small" id="lab-all-a">Put shutter, aperture and ISO on A</button></div>
         <p class="note" id="lab-expnote"></p></section>
@@ -496,7 +496,7 @@
     const parts = [
       q.shutter === 'T' ? `shutter dial on T, with ${q.t}${NBSP}s set on the rear command dial` : `shutter dial on ${q.shutter}`,
       q.aperture === 'A' ? 'aperture mode switch on A' : q.aperture <= wide ? `aperture ring fully open (f/${wide} at ${q.focal}${NBSP}mm)` : `aperture ring at f/${q.aperture}`,
-      q.iso === 'A' ? `ISO dial on A with ${lim} (up to ISO ${E.AUTO_ISO[lim]})` : `ISO dial on ${q.iso}`,
+      q.iso === 'A' ? `ISO dial on A with ${lim} (MAX. SENSITIVITY ${E.AUTO_ISO[lim]})` : `ISO dial on ${q.iso}`,
       `exposure compensation dial on ${q.comp ? compTxt(E.compValue(q.comp)) : '0'}`,
       `zoom at ${q.focal}${NBSP}mm`,
       q.support === 'tripod' ? 'on a tripod with O.I.S. OFF' : 'hand-held with O.I.S. ON'
