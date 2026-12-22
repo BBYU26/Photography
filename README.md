@@ -28,7 +28,7 @@ The project is built in Claude Code cloud sessions. `CLAUDE.md` holds the rules 
 
 ```sh
 bash tools/check.sh                 # the full gate: syntax, data cross-checks, exposure maths, EXIF reader
-node tools/photo-stats.js practice  # summary of photos in a folder (add --files for one line per photo)
+node tools/photo-stats.js practice  # summary of photos in a folder (add --files for one line per photo, --csv for a spreadsheet)
 bash tools/fetch-manual.sh          # re-download the official manual into reference/manual/ (local only)
 ```
 

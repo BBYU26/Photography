@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Summarise X-T5 photos in a folder (same reader as the trainer's "My photos" view).
-// Usage: node tools/photo-stats.js <folder> [--files]   (--files prints one line per photo)
+// Usage: node tools/photo-stats.js <folder> [--files | --csv]   (--files prints one line per photo, --csv a spreadsheet)
 const fs = require('fs');
 const path = require('path');
 require('../trainer/app/exposure.js');
@@ -8,8 +8,8 @@ require('../trainer/app/exif.js');
 const { Exif } = globalThis;
 
 const dir = process.argv[2];
-if (!dir) { console.error('Usage: node tools/photo-stats.js <folder> [--files]'); process.exit(2); }
-const perFile = process.argv.includes('--files');
+if (!dir) { console.error('Usage: node tools/photo-stats.js <folder> [--files | --csv]'); process.exit(2); }
+const perFile = process.argv.includes('--files'), csv = process.argv.includes('--csv');
 
 function walk(d) {
   return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => {
@@ -31,5 +31,6 @@ function walk(d) {
       if (perFile) console.log(r ? JSON.stringify(r) : `${f}: no readable settings`);
     } finally { fs.closeSync(fd); }
   }
-  if (!perFile) console.log(JSON.stringify(Exif.summarise(recs), null, 1));
+  if (csv) process.stdout.write(Exif.toCsv(recs));
+  else if (!perFile) console.log(JSON.stringify(Exif.summarise(recs), null, 1));
 })();
