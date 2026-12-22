@@ -117,7 +117,7 @@
 
   const IFD0 = new Set([0x010f, 0x0110, 0x0112, 0x0131, 0x8769]);
   const EXIF = new Set([0x829a, 0x829d, 0x8822, 0x8827, 0x9003, 0x9204, 0x9207, 0x9209, 0x920a, 0xa405, 0xa434, 0x927c]);
-  const MAKER = new Set([0x1000, 0x1002, 0x1003, 0x1401, 0x1402, 0x1403, 0x102d, 0x1021, 0x1031, 0x1050, 0x1103, 0x1047, 0x104c, 0x1048, 0x104e, 0x1436, 0x4100, 0x1431, 0x1422, 0x104d]);
+  const MAKER = new Set([0x1000, 0x1002, 0x1003, 0x1401, 0x1402, 0x1403, 0x140b, 0x102d, 0x1021, 0x1031, 0x1050, 0x1103, 0x1047, 0x104c, 0x1048, 0x104e, 0x1436, 0x4100, 0x1431, 0x1422, 0x104d]);
 
   function decodeTiff(dv, t) {
     const bo = ascii(dv, t, 2); if (bo !== 'II' && bo !== 'MM') return null;
@@ -141,7 +141,8 @@
       const sat = g(0x1003), fm = g(0x1401);
       rec.film = MONO[sat] || (fm != null ? (FILM[fm] || `Other (0x${fm.toString(16)})`) : null);
       rec.wb = g(0x1002) != null ? (WB[g(0x1002)] || 'Other') : null;
-      const ddr = g(0x1403); rec.dr = ddr ? `DR${ddr}` : null;
+      const ddr = g(0x1403), autoDr = g(0x140b); // on AUTO the camera fills in 0x140b, not 0x1403
+      rec.dr = ddr ? `DR${ddr}` : autoDr ? `AUTO (DR${autoDr})` : null;
       if (MODE_PM[g(0x1031)]) rec.mode = MODE_PM[g(0x1031)];
       const fs = g(0x102d);
       if (fs != null) { rec.focus = FOCUS[fs & 15] || null; rec.afArea = AFAREA[(fs >> 8) & 15] || null; }
@@ -190,11 +191,43 @@
   function count(list, key) { const m = {}; list.forEach(r => { const k = key(r); if (k != null) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); }
   function bins(list, key, B) { return B.map(([lo, hi, label]) => [label, list.filter(r => { const v = key(r); return v != null && v >= lo && v < hi; }).length]); }
 
-  function summarise(records) {
-    // One record per shot: a FINE+RAW pair shares a file name.
+  // One record per shot, oldest first. A FINE+RAW pair shares a file name and a time, and the JPEG is kept.
+  // The time matters: file numbers start again, so two different shots can share a name.
+  // Copies converted in the camera go first, so they can't stand in for the original.
+  function shots(records) {
     const seen = new Map();
-    records.forEach(r => { if (!r) return; const base = r.file.replace(/\.[^.]+$/, '').toUpperCase(); if (!seen.has(base) || /raf$/i.test(seen.get(base).file)) seen.set(base, r); });
-    const all = [...seen.values()].filter(r => !r.redeveloped && r.focal);
+    records.forEach(r => { if (!r || r.redeveloped) return; const key = r.file.replace(/\.[^.]+$/, '').toUpperCase() + '|' + (r.date || ''); if (!seen.has(key) || /raf$/i.test(seen.get(key).file)) seen.set(key, r); });
+    const order = r => (r.date || '') + '|' + r.file;
+    return [...seen.values()].sort((a, b) => order(a) < order(b) ? -1 : 1);
+  }
+
+  // ---------- spreadsheet ----------
+  const third = x => (Math.round(x * 3) / 3 > 0 ? '+' : '') + (Math.round(x * 3) / 3).toFixed(1);
+  const upright = r => [5, 6, 7, 8].includes(r.orientation);
+  const num = (x, d) => typeof x === 'number' && isFinite(x) ? +x.toFixed(d) : '';
+  // "1/60 s", not "1/60": a spreadsheet would turn the bare fraction into a date.
+  const shutterText = t => !(t > 0) ? '' : t >= 0.3 ? `${+t.toFixed(1)} s` : `1/${Math.round(1 / t)} s`;
+  const COLUMNS = [
+    ['File', r => r.file], ['Taken', r => (r.date || '').replace(/^(\d+):(\d+):/, '$1-$2-')],
+    ['Mode', r => r.mode], ['Focal length (mm)', r => num(r.focal, 1)], ['Aperture (f/)', r => num(r.n, 1)],
+    ['Shutter speed', r => shutterText(r.t)], ['Shutter (seconds)', r => num(r.t, 6)], ['ISO', r => r.iso],
+    ['Exposure comp.', r => r.comp == null ? '' : num(+third(r.comp), 1)], ['Film simulation', r => r.film],
+    ['White balance', r => r.wb], ['Dynamic range', r => r.dr], ['Focus mode', r => r.focus], ['AF area', r => r.afArea],
+    ['Drive', r => r.drive], ['Shutter type', r => r.shutter], ['Flash', r => r.flash == null ? '' : r.flash ? 'Yes' : 'No'],
+    ['Orientation', r => upright(r) ? 'Portrait (upright)' : 'Landscape'], ['Lens', r => r.lens], ['Camera', r => r.model]
+  ];
+  function csvCell(v) {
+    if (typeof v === 'number') return String(v);
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // a file name must never run as a formula
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+  function toCsv(records) {
+    return [COLUMNS.map(c => c[0]), ...shots(records).map(r => COLUMNS.map(c => c[1](r)))].map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  }
+
+  function summarise(records) {
+    const all = shots(records).filter(r => r.focal);
     const n = all.length, pct = x => n ? Math.round(100 * x / n) : 0;
     const dates = all.map(r => r.date).filter(Boolean).sort();
     const days = new Set(dates.map(d => d.slice(0, 10))).size;
@@ -205,14 +238,19 @@
       shutter: bins(all, r => r.t, SHUTTER_BINS), iso: bins(all, r => r.iso, ISO_BINS),
       modes: count(all, r => r.mode || '?'), film: count(all, r => r.film), wb: count(all, r => r.wb), dr: count(all, r => r.dr),
       focus: count(all, r => r.focus), afArea: count(all, r => r.afArea), drive: count(all, r => r.drive), shutterType: count(all, r => r.shutter),
-      comp: count(all, r => r.comp == null ? null : (Math.round(r.comp * 3) / 3 > 0 ? '+' : '') + (Math.round(r.comp * 3) / 3).toFixed(1)),
-      orientation: count(all, r => [5, 6, 7, 8].includes(r.orientation) ? 'Portrait (upright)' : 'Landscape'),
+      comp: count(all, r => r.comp == null ? null : third(r.comp)),
+      orientation: count(all, r => upright(r) ? 'Portrait (upright)' : 'Landscape'),
       hours: count(all, r => r.date ? r.date.slice(11, 13) + ':00' : null).sort((a, b) => a[0] < b[0] ? -1 : 1),
       lenses: count(all, r => r.lens || 'Unknown lens'), flash: all.filter(r => r.flash).length,
       wideShare: pct(all.filter(r => r.focal < 20).length), teleShare: pct(all.filter(r => r.focal >= 130).length),
       wideOpenShare: pct(wideOpen), highIsoShare: pct(all.filter(r => r.iso >= 3200).length), slowShare: pct(all.filter(r => r.t >= 1 / 30).length)
     };
     s.topFocal = (() => { const f = count(all, r => Math.round(r.focal)); return f.length ? +f[0][0] : null; })();
+    // M is left out: with a fixed ISO the compensation dial does nothing there.
+    s.compLeft = (() => {
+      const auto = all.filter(r => r.mode !== 'M' && r.comp != null), top = count(auto, r => third(r.comp))[0];
+      return auto.length >= 10 && +top[0] && top[1] >= auto.length * 0.6 ? { v: top[0], share: Math.round(100 * top[1] / auto.length) } : null;
+    })();
     s.hints = hints(s);
     return s;
   }
@@ -221,6 +259,7 @@
   function hints(s) {
     const h = [];
     if (s.n < 150) h.push(`Only ${s.n} photos so far: these patterns firm up after a few hundred, so treat any lens idea as early.`);
+    if (s.compLeft) h.push(`${s.compLeft.share}% of your P, A and S shots have exposure compensation at ${s.compLeft.v.replace('-', '−')}, which makes them ${+s.compLeft.v < 0 ? 'darker' : 'brighter'} than the camera would choose. The dial stays where you leave it, and choosing another custom setting (C1–C7) does not move it. Turn it back to 0 unless you meant it, as you might at night.`);
     if (s.wideShare >= 25) h.push(`${s.wideShare}% of your shots are at the 18 mm end, the widest this lens goes. A wider zoom such as the XF10-24mmF4 R OIS WR would fit more in, for landscapes, architecture and interiors.`);
     if (s.teleShare >= 25) h.push(`${s.teleShare}% are at 135 mm, the longest this lens goes. For animals and birds a longer zoom such as the XF70-300mmF4-5.6 R LM OIS WR reaches about twice as far.`);
     if (s.highIsoShare >= 20 && s.wideOpenShare >= 30) {
@@ -232,7 +271,7 @@
     return h;
   }
 
-  const api = { readFile, summarise, decodeTiff, jpegTiff };
+  const api = { readFile, summarise, toCsv, decodeTiff, jpegTiff };
   root.Exif = api;
 
   // ---------- "My photos" view (browser only) ----------
@@ -266,6 +305,7 @@
         try { const r = await readFile((s, l) => f.slice(s, s + l).arrayBuffer(), f.name); if (r) recs.push(r); else bad++; } catch (e) { bad++; }
         if (i % 10 === 0 || i === files.length - 1) prog.textContent = `Read ${i + 1} of ${files.length} files…`;
       }
+      this.recs = recs;
       const s = summarise(recs); s.unreadable = bad; s.scanned = files.length;
       prog.textContent = `Read ${files.length} files: ${s.n} photos${bad ? `, ${bad} files without readable settings` : ''}.`;
       try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* storage may be unavailable */ }
@@ -299,7 +339,22 @@
         ${block('Time of day', s.hours)}
         ${block('Lens', s.lenses)}
         </div>
-        <p style="margin-top:16px"><button class="btn ghost" id="pcopy">Copy summary</button> <span class="note" id="pcopied">Paste it into a chat with Claude for a debrief.</span></p>`;
+        <p style="margin-top:16px">${old ? '<span class="note">To download a spreadsheet, choose the folder again: this browser keeps only the summary.</span>' : '<button class="btn" id="prows">Copy every photo</button> <button class="btn ghost" id="pcsv">Download spreadsheet</button> <span class="note" id="prowsnote">Paste the copy into a chat with Claude to add it to your photo log. One row for each photo, for Google Sheets or Excel. Choose your whole photos folder to get every photo in one file. RAW files converted in the camera are left out.</span>'}</p>
+        <p><button class="btn ghost" id="pcopy">Copy summary</button> <span class="note" id="pcopied">Paste it into a chat with Claude for a debrief.</span></p>`;
+      const rows = document.getElementById('prows');
+      if (rows) rows.addEventListener('click', () => {
+        const note = document.getElementById('prowsnote');
+        navigator.clipboard.writeText(toCsv(this.recs)).then(() => { note.textContent = 'Copied. Paste it into a chat with Claude.'; }, () => { note.textContent = 'Copy was blocked here. Use Download spreadsheet and attach the file instead.'; });
+      });
+      const csv = document.getElementById('pcsv');
+      if (csv) csv.addEventListener('click', () => {
+        // The first character (a byte order mark) tells Excel the file is UTF-8.
+        const url = URL.createObjectURL(new Blob(['\ufeff' + toCsv(this.recs)], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = `xt5-photos-${day(s.from)}-to-${day(s.to)}.csv`.replace(/\?/g, 'unknown');
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
       document.getElementById('pcopy').addEventListener('click', () => {
         const text = JSON.stringify({ ...s, hints: undefined, hintsText: s.hints }, null, 1);
         navigator.clipboard.writeText(text).then(() => { document.getElementById('pcopied').textContent = 'Copied.'; }, () => { document.getElementById('pcopied').textContent = 'Copy was blocked here; the numbers are all on this page.'; });
