@@ -30,8 +30,8 @@ ok(Math.abs(r.error - E.error(15, 8, 1 / 125, 200)) < 0.01, 'M with fixed ISO ig
 
 r = E.solve({ ...base, apertureSwitch: 'ring', aperture: 5.6, isoDial: 'A', autoIso: 'AUTO2', sceneEV: 8, focal: 50 });
 ok(r.iso > 125 && r.t <= E.autoMinShutter(50) * 1.01, `auto ISO in dim light raises ISO (${r.iso}) to hold ${r.shutterLabel}`);
-r = E.solve({ ...base, apertureSwitch: 'ring', aperture: 5.6, isoDial: 'A', autoIso: 'AUTO2', sceneEV: 5, focal: 50 });
-ok(r.iso === 3200 && r.t > E.autoMinShutter(50), `too dark for the max: ISO stops at 3200, shutter drops to ${r.shutterLabel}`);
+r = E.solve({ ...base, apertureSwitch: 'ring', aperture: 5.6, isoDial: 'A', autoIso: 'AUTO2', sceneEV: 4, focal: 50 });
+ok(r.iso === 6400 && r.t > E.autoMinShutter(50), `too dark for the max: ISO stops at 6400, shutter drops to ${r.shutterLabel}`);
 
 r = E.solve({ ...base, shutterDial: '8000', isoDial: '12800', sceneEV: 15 });
 ok(r.warn.n, 'S mode beyond the lens range warns on aperture');

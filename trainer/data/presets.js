@@ -115,7 +115,7 @@ XT5.presets = [
       { control: 'lens-aperture-ring', v: 'f/3.5 (widest)', set: 3.5, why: 'The widest opening lets in the most light. Zoomed in, the lens can only open to about f/5.6.' },
       { control: 'lens-zoom-ring', v: '18 mm', set: 18, why: 'The wide end opens widest (f/3.5) and is the easiest to hold steady.' },
       { control: 'iso-dial', v: 'A', why: 'Auto ISO, with limits saved in the bank.' },
-      { control: 'exp-comp-dial', v: '-⅔', why: 'Night should look dark: the meter tries to make it grey and burns out the lights. Take off ⅔ to 1 stop.' },
+      { control: 'exp-comp-dial', v: '-⅔', why: 'Night should look dark: the meter tries to make it grey and burns out the lights. Take off ⅔ to 1 stop. Turn it back to 0 when you finish: the bank doesn\'t store this dial, so your daytime photos would come out dark too.' },
       { control: 'drive-dial', v: 'S', why: 'Take two or three frames of each scene by hand; one is usually sharpest.' },
       { control: 'lens-ois-switch', v: 'ON', why: 'Stabilisation lets you hold much slower speeds (Fujifilm rates the lens at 5 stops).' },
       { control: 'focus-mode', v: 'S', why: 'Focus once on a lit edge, then shoot. If autofocus keeps hunting, switch to M and focus by hand.' }
@@ -160,7 +160,7 @@ XT5.presets = [
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'Only used on the CL position. The same rate as in the other banks.' },
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, the lens\'s OIS switch (OFF) overrides this.' }
     ],
-    tips: ['Blue hour, the 20–40 minutes after sunset, gives a deep blue sky instead of black.', 'Take the UV filter off when street lights or a bright moon are in the frame: it causes ghost reflections (see the Kit tab).', 'Hand-held at 18 mm with stabilisation you can often get sharp shots at 1/8 s or slower: brace against a wall and press gently.', 'Your Pixel\'s Night Sight merged many frames into one. The X-T5 records a single exposure, so a tripod (or a steady surface) does that job instead.']
+    tips: ['Blue hour, the 20–40 minutes after sunset, gives a deep blue sky instead of black.', 'Take the UV filter off when street lights or a bright moon are in the frame: it causes ghost reflections (see the Kit tab).', 'Hand-held at 18 mm with stabilisation you can often get sharp shots at 1/8 s or slower: brace against a wall and press gently.', 'Your Pixel\'s Night Sight merged many frames into one. The X-T5 records a single exposure, so a tripod (or a steady surface) does that job instead.', 'The hand-held dials also suit dim interiors such as museums. Turn the exposure compensation dial to 0 there, because the room shouldn\'t look like night, and set AF ILLUMINATOR to OFF around people.']
   },
   {
     id: 'portrait', name: 'Portraits', bank: 'C5', scene: 'portrait',
@@ -181,7 +181,7 @@ XT5.presets = [
       { id: 'film-simulation', v: 'PRO Neg. Std', why: 'Soft contrast and natural skin. Try ASTIA/SOFT for brighter colour or CLASSIC Neg. for a moody look.' },
       { id: 'smooth-skin-effect', v: 'WEAK', why: 'A gentle smoothing of skin texture in the JPEG (the RAW is untouched).' },
       { id: 'white-balance', v: 'AUTO', why: 'Fine in most light; AMBIENCE PRIORITY keeps the warmth of evening light.' },
-      { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Up to ISO 3200 indoors without too much grain. AUTO2 is set up the same way in C1 and C6; 1/250 s also freezes a laugh or a turn of the head.' },
+      { id: 'iso-auto-setting', v: 'AUTO2 (MAX. SENSITIVITY 6400, MIN. SHUTTER SPEED 1/250)', why: 'Up to ISO 6400, so the shutter stays faster in dim rooms, at the cost of a little more grain. Set both values, the same as in C1 and C6. 1/250 s also freezes a laugh or a turn of the head.' },
       { id: 'af-mode', v: 'SINGLE POINT', why: 'Used when no face is found; face detection takes over when it finds one.' },
       { id: 'dynamic-range', v: 'AUTO', why: 'Protects bright skies and white clothes where it can.' },
       { id: 'color-chrome-effect', v: 'OFF', why: 'Skin isn\'t strongly coloured, so there is nothing for it to do.' },
@@ -219,7 +219,7 @@ XT5.presets = [
       { control: 'lens-ois-switch', v: 'ON', why: 'Stabilisation helps in dim streets and at 135 mm.' }
     ],
     menu: [
-      { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Up to ISO 3200 while keeping 1/250 s, fast enough for people walking.' },
+      { id: 'iso-auto-setting', v: 'AUTO2 (MAX. SENSITIVITY 6400, MIN. SHUTTER SPEED 1/250)', why: 'Up to ISO 6400 while keeping 1/250 s, fast enough for people walking. On a new camera MAX. SENSITIVITY is 3200 and MIN. SHUTTER SPEED is AUTO, so set both.' },
       { id: 'film-simulation', v: 'CLASSIC CHROME', why: 'Muted colour and strong shadows, a classic street look. CLASSIC Neg. is a punchier alternative.' },
       { id: 'grain-effect', v: 'WEAK, SMALL', why: 'A touch of film grain suits the look; leave it off if you prefer clean files.' },
       { id: 'color-chrome-effect', v: 'WEAK', why: 'Keeps texture in bright signs and painted walls.' },
@@ -245,7 +245,7 @@ XT5.presets = [
       { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view while you frame.' }
     ],
-    tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.']
+    tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.', 'After dark, switch to Night and low light (C4) and turn the dials to its hand-held settings: f/8 lets in too little light for a dark street. For people walking, set SELF-TIMER to OFF and raise MIN. SHUTTER SPEED (in ISO AUTO SETTING, AUTO3) from 1/30 to 1/125.']
   },
   {
     id: 'closeup', name: 'Close-ups of plants and flowers', bank: 'C6', scene: 'closeup',
@@ -267,7 +267,7 @@ XT5.presets = [
       { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Outlines the sharpest edges in colour while you fine-tune.' },
       { id: 'film-simulation', v: 'Velvia/VIVID', why: 'Rich colour for petals and leaves.' },
       { id: 'color-chrome-effect', v: 'STRONG', why: 'Stops saturated reds and yellows turning into flat blobs of colour.' },
-      { id: 'iso-auto-setting', v: 'AUTO2 (MIN. SHUTTER SPEED 1/250)', why: 'Flowers sway: 1/250 s keeps slow movement small, but a breeze needs a faster shutter (try Garden flowers in the effects lab).' },
+      { id: 'iso-auto-setting', v: 'AUTO2 (MAX. SENSITIVITY 6400, MIN. SHUTTER SPEED 1/250)', why: 'Flowers sway: 1/250 s keeps slow movement small, but a breeze needs a faster shutter (try Garden flowers in the effects lab). Set both values, the same as in C1 and C5.' },
       { id: 'white-balance', v: 'AUTO', why: 'Natural petal colour in sun and shade.' },
       { id: 'dynamic-range', v: 'AUTO', why: 'Protects white and pale petals in bright sun where it can.' },
       { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves blue flowers as they are.' },
