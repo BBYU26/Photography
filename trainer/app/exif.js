@@ -117,7 +117,7 @@
 
   const IFD0 = new Set([0x010f, 0x0110, 0x0112, 0x0131, 0x8769]);
   const EXIF = new Set([0x829a, 0x829d, 0x8822, 0x8827, 0x9003, 0x9204, 0x9207, 0x9209, 0x920a, 0xa405, 0xa434, 0x927c]);
-  const MAKER = new Set([0x1000, 0x1002, 0x1003, 0x1401, 0x1402, 0x1403, 0x102d, 0x1021, 0x1031, 0x1050, 0x1103, 0x1047, 0x104c, 0x1048, 0x104e, 0x1436, 0x4100, 0x1431, 0x1422, 0x104d]);
+  const MAKER = new Set([0x1000, 0x1002, 0x1003, 0x1401, 0x1402, 0x1403, 0x140b, 0x102d, 0x1021, 0x1031, 0x1050, 0x1103, 0x1047, 0x104c, 0x1048, 0x104e, 0x1436, 0x4100, 0x1431, 0x1422, 0x104d]);
 
   function decodeTiff(dv, t) {
     const bo = ascii(dv, t, 2); if (bo !== 'II' && bo !== 'MM') return null;
@@ -141,7 +141,8 @@
       const sat = g(0x1003), fm = g(0x1401);
       rec.film = MONO[sat] || (fm != null ? (FILM[fm] || `Other (0x${fm.toString(16)})`) : null);
       rec.wb = g(0x1002) != null ? (WB[g(0x1002)] || 'Other') : null;
-      const ddr = g(0x1403); rec.dr = ddr ? `DR${ddr}` : null;
+      const ddr = g(0x1403), autoDr = g(0x140b); // on AUTO the camera fills in 0x140b, not 0x1403
+      rec.dr = ddr ? `DR${ddr}` : autoDr ? `AUTO (DR${autoDr})` : null;
       if (MODE_PM[g(0x1031)]) rec.mode = MODE_PM[g(0x1031)];
       const fs = g(0x102d);
       if (fs != null) { rec.focus = FOCUS[fs & 15] || null; rec.afArea = AFAREA[(fs >> 8) & 15] || null; }
@@ -338,8 +339,13 @@
         ${block('Time of day', s.hours)}
         ${block('Lens', s.lenses)}
         </div>
-        <p style="margin-top:16px">${old ? '<span class="note">To download a spreadsheet, choose the folder again: this browser keeps only the summary.</span>' : '<button class="btn" id="pcsv">Download spreadsheet</button> <span class="note">One row for each photo, as a CSV file for Google Sheets or Excel. Choose your whole photos folder to get every photo in one file. RAW files converted in the camera are left out.</span>'}</p>
+        <p style="margin-top:16px">${old ? '<span class="note">To download a spreadsheet, choose the folder again: this browser keeps only the summary.</span>' : '<button class="btn" id="prows">Copy every photo</button> <button class="btn ghost" id="pcsv">Download spreadsheet</button> <span class="note" id="prowsnote">Paste the copy into a chat with Claude to add it to your photo log. One row for each photo, for Google Sheets or Excel. Choose your whole photos folder to get every photo in one file. RAW files converted in the camera are left out.</span>'}</p>
         <p><button class="btn ghost" id="pcopy">Copy summary</button> <span class="note" id="pcopied">Paste it into a chat with Claude for a debrief.</span></p>`;
+      const rows = document.getElementById('prows');
+      if (rows) rows.addEventListener('click', () => {
+        const note = document.getElementById('prowsnote');
+        navigator.clipboard.writeText(toCsv(this.recs)).then(() => { note.textContent = 'Copied. Paste it into a chat with Claude.'; }, () => { note.textContent = 'Copy was blocked here. Use Download spreadsheet and attach the file instead.'; });
+      });
       const csv = document.getElementById('pcsv');
       if (csv) csv.addEventListener('click', () => {
         // The first character (a byte order mark) tells Excel the file is UTF-8.
