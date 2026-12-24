@@ -11,7 +11,7 @@ Official guides: the [X-T5 owner's manual](https://fujifilm-dsc.com/en/manual/x-
 | `trainer/` | The X-T5 trainer, a static web page: 3D camera, working menus, effects lab, presets, lessons, kit, care, photo stats. Self-contained, so this is the only folder to publish. |
 | `trainer/data/` | All the explainer content (controls, menus, lessons, presets, kit, care), kept apart from the code. The format is in `trainer/DATA-FORMAT.md`. |
 | `trainer/app/` | The code: exposure maths, 3D model, camera screen, effects lab, EXIF reader. |
-| `trainer/app/scenes/` | The effects lab's scenes: the park, and one scene per preset. How to write one is in its README. |
+| `trainer/app/scenes/` | The effects lab's scenes: the park, one scene per preset, and a portrait. How to write one is in its README. |
 | `tools/` | `check-data.js` (data cross-checks) and `photo-stats.js` (photo statistics from the command line). |
 | `reference/` | The official manual as plain text, its parts diagrams, and verified notes on the lens, accessories and EXIF tags. Fujifilm's text: private, never publish. |
 | `practice/` | Photos from lesson assignments, one folder per lesson, for debriefs. Private. |

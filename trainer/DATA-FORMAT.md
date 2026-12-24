@@ -135,7 +135,12 @@ light, or another scene with that target, when the current scene lacks it), `foc
 ## `data/presets.js`: `XT5.presets`
 
 Each preset has `scene: '<scene id>'`: applying the preset in the lab switches to that scene. Each preset's own scene
-names it back with `preset: '<preset id>'`, which puts the bank (C1–C7) on its tile.
+names it back with `preset: '<preset id>'`, which puts the bank (C1–C7) on its tile. A scene without a preset, such as
+the golden-hour portrait, leaves `preset` out.
+
+A bank that no preset uses shows as a "Free" tile, which the page makes by itself. C5 is free on purpose: Bobby is
+keeping it for later (24 Dec 2026). A new preset takes a bank by naming it in `bank`. Give it an id that hasn't been used
+before (`portrait` has), because the ticks saved in Bobby's browser are keyed by preset id and outlive the preset.
 
 Every preset gives a value for every bank setting that any preset lists (the drive setting once for CH and once
 for CL), and every dial set has a row for the shutter, aperture switch, ISO, exposure compensation and drive dials,

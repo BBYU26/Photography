@@ -30,9 +30,11 @@
   try { saved = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { saved = {}; }
   const st = Object.assign(fresh(), saved.state || {});
   const values = saved.values || {};
-  let marks = saved.marks || {};        // menu ids set by the applied preset
   const progress = saved.progress || {}; // lesson and checklist ticks
-  let appliedPreset = saved.preset || null;
+  // A preset that has been removed since the last visit counts as not applied, so its marks go too. Its ticks
+  // stay in progress, where nothing shows them.
+  let appliedPreset = (X.presets || []).some(p => p.id === saved.preset) ? saved.preset : null;
+  let marks = appliedPreset && saved.marks || {};   // menu ids set by the applied preset
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ state: st, values, marks, progress, preset: appliedPreset, lesson: saved.lesson })); } catch (e) { /* storage may be unavailable */ } };
 
   const app = {
@@ -739,9 +741,13 @@
     const P = (X.presets || []).slice().sort((a, b) => a.bank.localeCompare(b.bank)), host = $('#presets-host');
     const p = P.find(q => q.id === openId);
     if (!p) {
+      // One tile per bank. A bank that no preset uses gets a plain tile saying so, with nothing to press.
+      const tile = q => `<button class="tile" data-p="${esc(q.id)}"><span class="k">${esc(q.bank)}</span><h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p><p class="note">${ticks(q)} of ${q.dials.length + (q.altDials ? q.altDials.dials.length : 0) + q.menu.length} copied to the camera</p></button>`;
+      const free = b => `<div class="tile free"><span class="k">${b}</span><h3>Free</h3><p>Nothing here yet. This bank is spare, for a preset you add later.</p></div>`;
+      const tiles = P.length ? ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'].map(b => { const q = P.find(x => x.bank === b); return q ? tile(q) : free(b); }) : [];
       host.innerHTML = `<h2>Presets for what you shoot</h2>
         <p class="lead">Each preset is a starting point for one kind of photography. Pick one to see every setting with the reason for it, apply it to the trainer to look through the menus, and tick each setting off as you copy it to your camera. The menu settings can be saved in one of the camera's seven custom-settings banks (C1–C7); the dials and switches stay physical, so the dial rows are things you turn each time.</p>
-        <div class="grid">${P.map(q => `<button class="tile" data-p="${esc(q.id)}"><span class="k">${esc(q.bank)}</span><h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p><p class="note">${ticks(q)} of ${q.dials.length + (q.altDials ? q.altDials.dials.length : 0) + q.menu.length} copied to the camera</p></button>`).join('')}</div>
+        <div class="grid">${tiles.join('')}</div>
         ${switchSection(P)}
         ${X.presetNotes ? `<h3 style="margin-top:28px">Saving them on the camera</h3><ol>${X.presetNotes.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : ''}`;
       host.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { location.hash = 'presets'; renderPresets(b.dataset.p); window.scrollTo(0, 0); }));

@@ -1,5 +1,6 @@
 window.XT5 = window.XT5 || {};
-// Genre presets: starting points (advice), one per custom-settings bank C1–C7.
+// Genre presets: starting points (advice), each for one of the custom-settings banks C1–C7. A bank with no
+// preset shows as free on the page: C5 is empty on purpose, kept for something Bobby picks later (24 Dec 2026).
 // dials: physical controls (not stored in banks). menu: settings to save in the bank;
 // rows with once: true are set-up items you set once (they are not part of a bank).
 // A row's note is a few words shown under the setting's name, where a phone shows it without scrolling sideways.
@@ -184,55 +185,6 @@ XT5.presets = [
     tips: ['Blue hour, the 20–40 minutes after sunset, gives a deep blue sky instead of black.', 'Take the UV filter off when street lights or a bright moon are in the frame: it causes ghost reflections (see the Kit tab).', 'Hand-held at 18 mm with stabilisation you can often get sharp shots at 1/8 s or slower: brace against a wall and press gently.', 'Your Pixel\'s Night Sight merged many frames into one. The X-T5 records a single exposure, so a tripod (or a steady surface) does that job instead.', 'The hand-held dials also suit dim interiors such as museums. Turn the exposure compensation dial to 0 there, because the room shouldn\'t look like night, and set AF ILLUMINATOR to OFF around people.']
   },
   {
-    id: 'portrait', name: 'Portraits', bank: 'C5', scene: 'portrait',
-    summary: 'Soft background, flattering skin tones and focus that locks on the nearest eye.',
-    dials: [
-      { control: 'shutter-dial', v: 'A', why: 'A mode: you control the background blur through the aperture.' },
-      { control: 'lens-aperture-switch', v: 'Ring', set: 'ring', why: 'So the aperture ring sets the f-number.' },
-      { control: 'lens-aperture-ring', v: 'f/3.5 (widest)', set: 3.5, why: 'The widest opening blurs the background most; the lens limits it to about f/5.6 when zoomed in, which is fine.' },
-      { control: 'lens-zoom-ring', v: '80–135 mm', set: 135, why: 'A longer zoom from further away flatters faces and blurs the background more.' },
-      { control: 'iso-dial', v: 'A', why: 'Auto ISO keeps the shutter fast enough for a sharp face.' },
-      { control: 'exp-comp-dial', v: '0', why: 'Try +⅓ for bright, airy skin tones.' },
-      { control: 'drive-dial', v: 'S', why: 'One frame at a time; CL if they are laughing or moving.' },
-      { control: 'focus-mode', v: 'S', why: 'Lock focus on the eye; switch to C for children.' },
-      { control: 'lens-ois-switch', v: 'ON', why: 'Steadies the view at 135 mm.' }
-    ],
-    menu: [
-      { id: 'face-eye-detection-setting', v: 'FACE DETECTION ON: EYE AUTO', why: 'Finds faces and focuses on the nearer eye.' },
-      { id: 'film-simulation', v: 'PRO Neg. Std', why: 'Soft contrast and natural skin. Try ASTIA/SOFT for brighter colour or CLASSIC Neg. for a moody look.' },
-      { id: 'smooth-skin-effect', v: 'WEAK', why: 'A gentle smoothing of skin texture in the JPEG (the RAW is untouched).' },
-      { id: 'white-balance', v: 'AUTO', why: 'Fine in most light; AMBIENCE PRIORITY keeps the warmth of evening light.' },
-      { id: 'iso-auto-setting', v: 'AUTO2 (MAX. SENSITIVITY 6400, MIN. SHUTTER SPEED 1/250)', why: 'Up to ISO 6400, so the shutter stays faster in dim rooms, at the cost of a little more grain. Set both values, the same as in C1 and C6. 1/250 s also freezes a laugh or a turn of the head.' },
-      { id: 'af-mode', v: 'SINGLE POINT', why: 'Used when no face is found; face detection takes over when it finds one.' },
-      { id: 'dynamic-range', v: 'AUTO', why: 'Protects bright skies and white clothes where it can.' },
-      { id: 'color-chrome-effect', v: 'OFF', why: 'Skin isn\'t strongly coloured, so there is nothing for it to do.' },
-      { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves blues as they are.' },
-      { id: 'grain-effect', v: 'OFF', why: 'Keeps skin clean and smooth.' },
-      { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing.' },
-      { id: 'long-exposure-nr', v: 'OFF', why: 'Not needed at portrait shutter speeds.' },
-      { id: 'photometry', v: 'MULTI', note: 'no effect here: just tick it', why: 'It has no effect while face detection is on, so there is nothing to set (the camera may show a face icon here instead). When it finds a face, it usually sets the exposure for that face.' },
-      { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'Reliable under any lighting. Switch to ELECTRONIC SHUTTER when you need to be silent.' },
-      { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
-      { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
-      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'For children, with the focus lever on C: SET 1 is the all-round choice.' },
-      { id: 'pre-af', v: 'OFF', why: 'Saves battery.' },
-      { id: 'af-mf', v: 'OFF', why: 'Not needed: eye detection does the fine focusing.' },
-      { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
-      { id: 'af-illuminator', v: 'OFF', why: 'No lamp shining in someone\'s eyes.' },
-      { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
-      { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'For the CL position, when they are laughing or moving.' },
-      { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
-      { id: 'is-mode', v: 'CONTINUOUS', why: 'Steady framing at 135 mm.' },
-      { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG with the soft skin look, ready to share, and a RAW without the smoothing if you want to adjust skin tones later.' },
-      { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
-      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' },
-      { id: 'af-point-display', v: 'ON', why: 'Only matters in ZONE and WIDE/TRACKING, so it changes nothing with SINGLE POINT. The same value as in the other banks.' },
-      { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
-      { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way. It only works with ELECTRONIC SHUTTER on the CH position, and this bank uses neither.' }
-    ],
-    tips: ['Put distance between the person and the background: the further away the background, the softer it gets.', 'Open shade or a bright overcast day gives the softest light on faces.', 'Focus on the eye nearest to you.']
-  },
-  {
     id: 'street', name: 'Street and travel', bank: 'C1', scene: 'street',
     summary: 'Ready for anything as you walk: enough depth of field, a quick shutter and a filmic look.',
     dials: [
@@ -278,7 +230,7 @@ XT5.presets = [
       { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
       { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way. It only works with ELECTRONIC SHUTTER on the CH position, and this bank uses neither.' }
     ],
-    tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.', 'After dark, switch to Night and low light (C4) and turn the dials to its hand-held settings: f/8 lets in too little light for a dark street. For people walking, set SELF-TIMER to OFF and raise MIN. SHUTTER SPEED (in ISO AUTO SETTING, AUTO3) from 1/30 to 1/125.', 'To follow someone, put the focus frame on them, half-press and keep holding. Letting go stops the tracking. If the camera keeps choosing a different face, set FACE/EYE DETECTION SETTING to OFF. If tracking keeps losing your subject, set AF MODE to SINGLE POINT.']
+    tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.', 'After dark, switch to Night and low light (C4) and turn the dials to its hand-held settings: f/8 lets in too little light for a dark street. For people walking, set SELF-TIMER to OFF and raise MIN. SHUTTER SPEED (in ISO AUTO SETTING, AUTO3) from 1/30 to 1/125.', 'To follow someone, put the focus frame on them, half-press and keep holding. Letting go stops the tracking. If the camera keeps choosing a different face, set FACE/EYE DETECTION SETTING to OFF. If tracking keeps losing your subject, set AF MODE to SINGLE POINT.', 'Portraits: this bank works for them too. Zoom to 80–135 mm, then turn the aperture ring until the f-number stops going down (about f/5.6 at that zoom). Keep the background well behind the person so that it blurs. For a softer look on skin, set FILM SIMULATION to PRO Neg. Std. Afterwards, turn the ring back to f/8 and FILM SIMULATION back to CLASSIC CHROME.']
   },
   {
     id: 'closeup', name: 'Close-ups of plants and flowers', bank: 'C6', scene: 'closeup',
@@ -300,7 +252,7 @@ XT5.presets = [
       { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Outlines the sharpest edges in colour while you fine-tune.' },
       { id: 'film-simulation', v: 'Velvia/VIVID', why: 'Rich colour for petals and leaves.' },
       { id: 'color-chrome-effect', v: 'STRONG', why: 'Stops saturated reds and yellows turning into flat blobs of colour.' },
-      { id: 'iso-auto-setting', v: 'AUTO2 (MAX. SENSITIVITY 6400, MIN. SHUTTER SPEED 1/250)', why: 'Flowers sway: 1/250 s keeps slow movement small, but a breeze needs a faster shutter (try Garden flowers in the effects lab). Set both values, the same as in C1 and C5.' },
+      { id: 'iso-auto-setting', v: 'AUTO2 (MAX. SENSITIVITY 6400, MIN. SHUTTER SPEED 1/250)', why: 'Flowers sway: 1/250 s keeps slow movement small, but a breeze needs a faster shutter (try Garden flowers in the effects lab). Set both values, the same as in C1.' },
       { id: 'white-balance', v: 'AUTO', why: 'Natural petal colour in sun and shade.' },
       { id: 'dynamic-range', v: 'AUTO', why: 'Protects white and pale petals in bright sun where it can.' },
       { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves blue flowers as they are.' },
@@ -389,7 +341,7 @@ XT5.presetSwitch = {
   intro: 'The X-T5 has a button job that jumps to C1 and back again, but it has none for C2. So load C2 first: each press of Fn1 should then swap Wildlife for Street, or Street for Wildlife (step 6 is a quick test). Fn2 is there to pick any other bank.',
   buttons: [
     { control: 'fn1', v: 'RECALL CUSTOM 1 SETTING', why: 'One press for Street, one more to go back. It is right by the shutter button, so your finger is already there. It replaces FACE DETECTION ON/OFF, which each preset sets for itself.' },
-    { control: 'fn2', v: 'SELECT CUSTOM SETTING', why: 'For loading C2 at the start, and for C3 to C7. It replaces DRIVE SETTING, which stays in the SHOOTING SETTING menu.' }
+    { control: 'fn2', v: 'SELECT CUSTOM SETTING', why: 'For loading C2 at the start, and for any other bank. It replaces DRIVE SETTING, which stays in the SHOOTING SETTING menu.' }
   ],
   steps: [
     'Save Street in C1 and Wildlife in C2 first, as described further down this page.',
@@ -404,11 +356,11 @@ XT5.presetSwitch = {
 };
 
 XT5.presetNotes = [
-  'Set the menu settings of one preset on the camera (the trainer\'s checklist helps). The list is in the same order as the camera\'s menus, so you can work down both together. Set every row, even ones that look unchanged: a bank saves whatever the camera is set to, so a setting you skip keeps the value from the last bank you made. Every preset lists the same settings for that reason. The one exception is PHOTOMETRY in C1, C2, C5 and C7: it has no effect while face or subject detection is on, so just tick it there.',
+  'Set the menu settings of one preset on the camera (the trainer\'s checklist helps). The list is in the same order as the camera\'s menus, so you can work down both together. Set every row, even ones that look unchanged: a bank saves whatever the camera is set to, so a setting you skip keeps the value from the last bank you made. Every preset lists the same settings for that reason. The one exception is PHOTOMETRY in C1, C2 and C7: it has no effect while face or subject detection is on, so just tick it there.',
   'Go to IMAGE QUALITY SETTING › EDIT/SAVE CUSTOM SETTING, choose CREATE NEW for the bank (C1 to C7) and confirm. The camera saves its current settings there.',
   'Rename the bank with EDIT CUSTOM NAME so it shows "STREET" and not "CUSTOM 1".',
   'Recall a bank from the first tile of the Q menu, or from IMAGE QUALITY SETTING › SELECT CUSTOM SETTING.',
   'Consider AUTO UPDATE CUSTOM SETTING › DISABLE (advice): then a setting you change in the field doesn\'t silently overwrite the saved bank.',
   'Banks hold menu settings, not the dials. Turn the dials to match each time; the dial rows in each preset list them.',
-  'Check the bank\'s EDIT/CHECK list on the camera to see exactly which settings a bank holds. Look for AF MODE in particular: Fujifilm\'s manual doesn\'t say whether a bank saves it. If it isn\'t in the list, set it by hand from the Q menu when you change banks: WIDE/TRACKING for C1, C2 and C7, SINGLE POINT for the rest.'
+  'Check the bank\'s EDIT/CHECK list on the camera to see exactly which settings a bank holds. Look for AF MODE in particular: Fujifilm\'s manual doesn\'t say whether a bank saves it. If it isn\'t in the list, set it by hand from the Q menu when you change banks: WIDE/TRACKING for C1, C2 and C7, SINGLE POINT for C3, C4 and C6.'
 ];
