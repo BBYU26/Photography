@@ -903,21 +903,27 @@
   // ---------- creative ----------
   // #creative shows a tile per shot; #creative/<id> shows one shot, with its demo, settings and steps. The
   // address carries the shot, so Back returns to the tiles and a shot can be linked to.
-  let creativeAt = null, creativeY = 0;   // what the tab shows now, and how far down the tiles were scrolled
+  // What the tab shows now (a shot's id, or '' for the tiles), and how far down each page was scrolled when it
+  // was left. Back, and the Creative tab itself, return to that place; a link to a shot opens it at the top.
+  let creativeAt = null, creativeLink = false;
+  const creativeY = {};
+  const leaveCreative = () => { if (creativeAt != null && $('#v-creative').classList.contains('on')) creativeY[creativeAt] = scrollY; };
+  document.addEventListener('click', e => { if (e.target.closest('a[href^="#creative/"]') && !e.ctrlKey && !e.metaKey && !e.shiftKey) creativeLink = true; });
   function openPreset(id) { rendered.presets = true; location.hash = 'presets'; renderPresets(id); window.scrollTo(0, 0); }
   function renderCreative(id) {
     const host = $('#creative-host'), s = CREATIVE.find(q => q.id === id), at = s ? s.id : '';
     if (!CREATIVE.length) { host.innerHTML = '<h2>Creative</h2><p>The creative shots did not load.</p>'; return; }
-    if (at === creativeAt) return;                      // back from another tab: leave the page and its demo as they were
-    creativeAt = at;
-    if (s) buildCreative(s, host); else buildCreativeTiles(host);
-    setTimeout(() => window.scrollTo(0, s ? 0 : creativeY), 0);
+    const y = creativeLink ? 0 : creativeY[at] || 0; creativeLink = false;
+    if (at !== creativeAt) {                            // else back from another tab: the page and its demo are still there
+      creativeAt = at;
+      if (s) buildCreative(s, host); else buildCreativeTiles(host);
+    }
+    setTimeout(() => window.scrollTo(0, y), 0);
   }
   function buildCreativeTiles(host) {
     host.innerHTML = `<h2>Creative shots</h2><p class="lead">${esc(X.creative.intro)}</p>
       <div class="grid shots">${CREATIVE.map(s => `<a class="tile" href="#creative/${esc(s.id)}"><canvas width="450" height="300" data-thumb="${esc(s.demo)}" aria-hidden="true"></canvas>
         <span class="k">${esc(s.kicker)}</span><h3>${esc(s.name)}</h3><p>${esc(s.summary)}</p></a>`).join('')}</div>`;
-    host.querySelectorAll('a.tile').forEach(a => a.addEventListener('click', () => { creativeY = scrollY; }));
     // Drawn one per frame, so the page and its text appear at once.
     const todo = [...host.querySelectorAll('[data-thumb]')];
     const next = () => { const c = todo.shift(); if (!c || !c.isConnected) return; thumb(c.dataset.thumb, c); requestAnimationFrame(next); };
@@ -930,7 +936,7 @@
     // nothing is off the side of a phone screen.
     const row = (kind, id, name, where, d) => {
       const key = `x:${s.id}:${kind}:${id}`;
-      return `<li><label><input type="checkbox" data-tick="${esc(key)}" ${progress[key] ? 'checked' : ''}><span><span class="set-name">${esc(name)}${where ? `<small>${esc(where)}</small>` : ''}</span>
+      return `<li><label><input type="checkbox" data-tick="${esc(key)}" ${progress[key] ? 'checked' : ''} aria-label="${esc(`${name}: ${d.v}. Done on my camera`)}"><span><span class="set-name">${esc(name)}${where ? `<small>${esc(where)}</small>` : ''}</span>
         <b>${esc(d.v)}</b>${d.note ? ` <span class="set-note">${esc(d.note)}</span>` : ''}<span class="set-why">${esc(d.why)}</span></span></label><button class="chip small" data-show="${kind}:${esc(id)}" aria-label="Show ${esc(name)}">Show</button></li>`;
     };
     // The menu rows in the camera's own order: down the icons, then down each tab.
@@ -1001,6 +1007,7 @@
     const [h, arg] = location.hash.slice(1).split('/');
     const v = VIEWS.includes(h) ? h : 'camera';
     if (v === 'lessons' && arg != null && (X.lessons || []).some(q => q.n === +arg)) { lessonOpen = +arg; saved.lesson = lessonOpen; save(); }
+    leaveCreative();                                                    // before the page changes under it
     VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
     document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
     // On a phone the tabs scroll sideways; bring the current one into view.

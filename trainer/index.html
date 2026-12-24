@@ -32,6 +32,8 @@ nav a[aria-current=page]{color:#fff;border-color:var(--accent)}
 .official{display:flex;gap:6px;padding:6px 0}
 .official a{display:inline-flex;align-items:center;min-height:36px;color:#f0f0ee;background:#2e2e33;text-decoration:none;font:600 15px/1 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;padding:0 14px;border:1px solid #45454c;border-radius:8px;white-space:nowrap}
 .official a:hover,.official a:focus-visible{background:#3a3a40;border-color:var(--accent)}
+/* A small laptop window: tighter tabs, so all eight fit beside the guide links. */
+@media(min-width:761px) and (max-width:1140px){header{gap:12px}nav a{padding:14px 6px;font-size:16px}}
 /* Narrow screens: title and guide links on one row, the tabs on their own full-width row below. */
 @media(max-width:760px){header{gap:0 12px}nav{order:3;flex:1 0 100%}.official{margin-left:auto}.official a{padding:7px 10px;font-size:14px}}
 .view{display:none}.view.on{display:block}
@@ -200,7 +202,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 #creative-host h4{font-size:19px;margin:12px 0 8px}
 #creative-host a.chip{text-decoration:none;display:inline-flex;align-items:center}
 .demo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.demo-pic canvas{display:block;width:100%;aspect-ratio:3/2;background:#0b0b10}
+.demo-pic canvas{display:block;max-width:100%;max-height:calc(100dvh - var(--hdr,57px) - 12px);margin:0 auto;background:#0b0b10}
 .demo-pic canvas.grab{cursor:grab;touch-action:none}
 .demo-pic canvas.grab:active{cursor:grabbing}
 .demo-pic canvas:focus-visible{outline-offset:-3px}
@@ -231,7 +233,9 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 .sets .chip{flex:none}
 .take{padding-left:26px;max-width:75ch;margin:0}
 .take li{margin:10px 0;font-size:18px}
-@media(max-width:899px){.demo{grid-template-columns:minmax(0,1fr)}.demo-say{min-height:9.4em}.demo-ctl{padding-top:0}}
+@media(max-width:899px){.demo{grid-template-columns:minmax(0,1fr)}.demo-say{min-height:6.4em}.demo-ctl{padding-top:0}}
+@media(max-width:599px){.demo-say{min-height:9.4em}}
+#creative-host .linkish,.shots .tile .k{color:light-dark(#b03018,#ff8c78)}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:24px;text-align:center;background:var(--panel)}
 .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:700}
 .btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line)}

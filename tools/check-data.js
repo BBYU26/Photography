@@ -242,22 +242,27 @@ else {
     if (s.lab != null && !SCN().some(q => q.id === s.lab)) err(`${at}: lab scene ${s.lab} does not exist`);
     if (!X.presets.some(p => p.id === s.base)) err(`${at}: preset ${s.base} does not exist`);
     // The dials aren't saved in a bank, so a shot lists every one of them, each once.
+    if (!Array.isArray(s.dials) || !Array.isArray(s.menu)) return err(`${at}: needs a list of dials and a list of menu settings (which can be empty)`);
+    const bad = s.dials.concat(s.menu).filter(d => !text(d.v) || !text(d.why) || (d.note != null && !text(d.note)));
+    if (bad.length) return bad.forEach(d => err(`${at}: ${d.control || d.id} needs a value and a why, and its note, if any, must be text`));
     const dials = s.dials.map(d => d.control);
-    DIALS_EVERYWHERE.forEach(c => { if (!dials.includes(c)) err(`${at}: no row for ${c}`); });
+    DIALS_EVERYWHERE.concat('lens-zoom-ring').forEach(c => { if (!dials.includes(c)) err(`${at}: no row for ${c}`); });
     s.dials.forEach((d, k) => {
       if (!controls.has(d.control)) err(`${at}: unknown control ${d.control}`);
       if (dials.indexOf(d.control) !== k) err(`${at}: ${d.control} is listed twice`);
       if (dialValues[d.control] && !dialValues[d.control].includes(d.v)) err(`${at}: ${d.control} has no position ${d.v}`);
-      if (d.control === 'lens-aperture-ring' && !E.APERTURES.includes(parseFloat(d.v.replace('f/', '')))) err(`${at}: the aperture ring has no ${d.v}`);
-      if (!text(d.why)) err(`${at}: ${d.control} needs a why`);
+      const n = /^f\/([\d.]+)( \(widest\))?$/.exec(d.v), mm = /^(\d+) mm$/.exec(d.v);
+      if (d.control === 'lens-aperture-ring' && !(n && E.APERTURES.includes(+n[1]))) err(`${at}: the aperture ring has no ${d.v}`);
+      if (d.control === 'lens-zoom-ring' && !(mm && +mm[1] >= 18 && +mm[1] <= 135)) err(`${at}: the zoom ring has no ${d.v} (18 mm to 135 mm)`);
     });
-    if (dials.includes('lens-aperture-ring') !== (s.dials.find(d => d.control === 'lens-aperture-switch') || {}).v?.startsWith('Ring')) err(`${at}: list the aperture ring exactly when the aperture mode switch is on Ring`);
+    if (dials.includes('lens-aperture-ring') !== s.dials.some(d => d.control === 'lens-aperture-switch' && d.v === 'Ring')) err(`${at}: list the aperture ring exactly when the aperture mode switch is on Ring`);
     s.menu.forEach((m, k) => {
       const it = items[m.id];
       if (!it || !photoItems.has(m.id)) return err(`${at}: ${m.id} is not in the photo menu`);
       if (s.menu.findIndex(q => q.id === m.id) !== k) err(`${at}: ${m.id} is listed twice`);
-      if (it.options && !it.options.some(o => m.v === o.name || m.v.startsWith(o.name + ' '))) err(`${at}: ${m.id} has no option "${m.v}"`);
-      if (!text(m.why)) err(`${at}: ${m.id} needs a why`);
+      // "ON › BRIGHT" is an option and then a choice inside it, which the option's note must name.
+      const [opt, sub] = m.v.split(' › '), o = (it.options || []).find(q => q.name === opt);
+      if (!o || (sub && !new RegExp(`\\b${sub}\\b`).test(o.note || ''))) err(`${at}: ${m.id} has no option "${m.v}"`);
     });
     if (!s.menu.length && !text(s.menuNote)) err(`${at}: with no menu settings it needs a menuNote`);
     if (!Array.isArray(s.steps) || !s.steps.length) return err(`${at}: needs steps`);

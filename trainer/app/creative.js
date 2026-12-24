@@ -8,6 +8,14 @@
   const Lab = window.Lab, E = window.Exposure;
   const W = 900, H = 600;
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // A cleared work canvas, one per name and size, used again and again: a new one for every step of a slider
+  // could use up a phone's memory. Its picture lasts only until the next call with the same name.
+  const spare = {};
+  function scratch(name, w, h) {
+    const key = `${name}|${w}`, c = spare[key] || (spare[key] = mk(w, h)), g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, w, h);
+    return c;
+  }
   const NBSP = String.fromCharCode(160);
 
   // Small deterministic hash (0..1), so the drawings vary without Math.random.
@@ -99,11 +107,13 @@
   function person(g, x, y, k) {
     if (Lab.person) Lab.person(g, { P: (X, Y) => [x + X * k, y - (Y - 1.565) * k], S: m => m * k, W, H });
   }
-  // The same, on its own canvas so light and shade can be painted on the figure alone. The canvas is as big as
-  // the picture it is drawn into, so nothing is enlarged.
+  // The same, on its own canvas so light and shade can be painted on the figure alone. It takes the picture's
+  // size and transform, so a figure that is moved or resized is drawn in place, whole and sharp.
   function litPerson(g, x, y, k, paint) {
-    const c = mk(W, H), q = c.getContext('2d');
-    person(q, x, y, k); q.globalCompositeOperation = 'source-atop'; paint(q); g.drawImage(c, 0, 0);
+    const c = scratch('person', g.canvas.width, g.canvas.height), q = c.getContext('2d');
+    q.setTransform(g.getTransform());
+    person(q, x, y, k); q.globalCompositeOperation = 'source-atop'; paint(q);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore();
   }
 
   // A head and shoulders from the side, facing right, drawn as one smooth outline.
@@ -132,7 +142,7 @@
       }
       litPerson(g, 640, 268, 880, q => {
         const s = q.createLinearGradient(520, 0, 780, 0); s.addColorStop(0, 'rgba(6,8,24,0.62)'); s.addColorStop(0.6, 'rgba(10,10,28,0.28)'); s.addColorStop(1, 'rgba(20,12,20,0.05)');
-        q.fillStyle = s; q.fillRect(0, 0, W, H);
+        q.fillStyle = s; q.fillRect(-1500, -1500, 3900, 3900);
       });
     },
     silhouette(g) {
@@ -144,14 +154,14 @@
   const PAIRS = [
     // dx: how far off the best place the second shot starts, so there is something to line up.
     { id: 'friend', name: 'Tower, then a friend', one: 'tower', two: 'friend', blend: 'BRIGHT', dx: -170,
-      first: 'The lit tower on the left, with dark sky on the right for your friend.', second: 'Now your friend, lit by a street lamp in front of something dark. Drag them into the dark sky beside the tower.' },
+      first: 'The lit tower on the left, with dark sky on the right for your friend.', second: 'Now your friend, lit by a street lamp in front of something dark. Drag them (or use the arrow keys) into the dark sky beside the tower.' },
     { id: 'silhouette', name: 'Silhouette, then the tower', one: 'silhouette', two: 'towerMid', blend: 'ADDITIVE', dx: 150,
       first: 'Someone side-on against a bright sky, so dark that they are only a shape.', second: 'Now the tower. It shows best inside the dark shape, where there is no light yet. Drag it until it sits where you like it.' },
     { id: 'twice', name: 'The tower twice', one: 'tower', two: 'towerOver', blend: 'BRIGHT', dx: 0,
       first: 'The lit tower on the left.', second: 'The same tower with the camera turned upside down. Drag it to line the two up.' }
   ];
   const BLENDS = {
-    ADDITIVE: 'Adds the light of both shots together, like film. Two normal exposures add up to a picture that is about a stop too bright, so take some off each shot with exposure compensation.',
+    ADDITIVE: 'Adds the light of both shots together, like film. Two normal exposures add up to a picture about twice as bright as it should be, so take some off each shot with exposure compensation.',
     AVERAGE: 'Gives each shot half the picture, so the brightness stays normal but both look see-through.',
     BRIGHT: 'Keeps the brighter shot at every point. Good for lit things against a dark sky.',
     DARK: 'Keeps the darker shot at every point. Good for dark shapes on a bright background; two night shots go almost black.'
@@ -172,8 +182,9 @@
     g.putImageData(img, 0, 0);
   }
 
-  function shotCanvas(name, q, at) {
-    const c = mk(W * q, H * q), g = c.getContext('2d', { willReadFrequently: true });
+  // Draw a shot at q times full size, on the canvas `reuse` if there is one.
+  function shotCanvas(name, q, at, reuse) {
+    const c = reuse || mk(W * q, H * q), g = c.getContext('2d', { willReadFrequently: true });
     g.setTransform(q, 0, 0, q, 0, 0);
     if (at) { g.translate(W / 2 + at.x, H / 2 + at.y); g.scale(at.k, at.k); g.translate(-W / 2, -H / 2); }
     SHOTS[name](g); return c;
@@ -187,11 +198,12 @@
     const cache = {};                                       // the finished drawing of each shot, by size and place
     const shot = (n, q) => {
       const name = n === 1 ? s.pair.one : s.pair.two, key = `${n}|${q}`, at = n === 2 ? s.at : null, want = `${name}|${at ? [at.x, at.y, at.k] : ''}`;
-      if (!cache[key] || cache[key].want !== want) cache[key] = { want, c: shotCanvas(name, q, at) };
+      const had = cache[key];
+      if (!had || had.want !== want) cache[key] = { want, c: shotCanvas(name, q, at, had && had.c) };
       return cache[key].c;
     };
     const draw = fast => {
-      const q = fast ? 0.5 : 1, out = mk(W * q, H * q), gain = Math.pow(2, s.comp);
+      const q = fast ? 0.5 : 1, out = scratch('mix', W * q, H * q), gain = Math.pow(2, s.comp);
       if (s.phase === 'frame1' || s.phase === 'review1') mix(out, shot(1, q), shot(1, q), 'BRIGHT', gain);
       else if (s.phase === 'frame2') mix(out, shot(1, q), shot(2, q), 'AVERAGE', gain * 1.35);   // the ghost of shot 1 over the live view
       else mix(out, shot(1, q), shot(2, q), s.blend, gain);
@@ -218,19 +230,26 @@
     const blends = ui.chips('How they blend (MULTI EXPOSURE › ON)', Object.keys(BLENDS).map(b => [b, b]), v => { s.blend = v; update(); });
     const about = ui.note();
     const comps = ui.chips('Exposure compensation on both shots', [['0', '±0'], ['-1', '−1']], v => { s.comp = +v; update(); });
+    // Moving shot 2: dx and dy count from where the drag began, so past the limit it waits for the finger to
+    // come back.
+    let from = s.at;
+    const move = { start: () => { from = { ...s.at }; }, by: (dx, dy, end) => {
+      s.at.x = Math.max(-420, Math.min(420, from.x + dx)); s.at.y = Math.max(-300, Math.min(300, from.y + dy)); update(!end);
+    } };
     function update(fast) {
       const [title, text] = SAY[s.phase](); ui.say(title, text);
       pad.enable(USE[s.phase]); pairs.set(s.pair.id); blends.set(s.blend); comps.set(String(s.comp)); size.set(s.at.k);
       size.show(s.phase === 'frame2'); about.textContent = BLENDS[s.blend];
-      ui.drag(s.phase === 'frame2' ? (dx, dy, end) => { s.at.x = Math.max(-420, Math.min(420, s.at.x + dx)); s.at.y = Math.max(-300, Math.min(300, s.at.y + dy)); update(!end); } : null);
+      ui.drag(s.phase === 'frame2' ? move : null);
       ui.paint(draw, fast);
     }
     update();
   }
 
   // ---------- light streaks behind a person: the lab's Light streaks scene ----------
-  const evenly = (t, ev, extra) => {                       // S mode with auto ISO, as the camera would expose it
-    const r = E.solve({ shutterDial: 'T', tTime: t, apertureSwitch: 'A', isoDial: 'A', autoIso: 'AUTO3', compDial: '0', focal: 35, shift: 0, sceneEV: ev });
+  // S mode with auto ISO, as the camera would expose it. autoIso is the limit in the shot's preset.
+  const evenly = (t, ev, autoIso, extra) => {
+    const r = E.solve({ shutterDial: 'T', tTime: t, apertureSwitch: 'A', isoDial: 'A', autoIso, compDial: '0', focal: 35, shift: 0, sceneEV: ev });
     return { focal: 35, n: r.n, t: r.t, iso: r.iso, error: r.error, support: 'tripod', filter: false, ...extra };
   };
   const secs = t => (t < 1 ? `1/${Math.round(1 / t)}` : String(t)) + NBSP + 's';
@@ -240,7 +259,7 @@
   // list under it agree. Faster than that, the camera's choice in S mode.
   const SLOW = { 0.5: [5.6, 400], 1: [5.6, 200], 2: [8, 200], 4: [8, 125], 8: [11, 125], 15: [16, 125] };
   function streetAt(t) {
-    const sc = Lab.scene('streaks'), st = evenly(t, sc.ev, { scene: 'streaks', focus: 'person' });
+    const sc = Lab.scene('streaks'), st = evenly(t, sc.ev, 'AUTO3', { scene: 'streaks', focus: 'person' });
     if (SLOW[t]) { [st.n, st.iso] = SLOW[t]; st.error = sc.ev - (Math.log2(st.n * st.n / t) - Math.log2(st.iso / 100)); }
     return st;
   }
@@ -251,7 +270,7 @@
     function update(fast) {
       const st = streetAt(t);
       const [title, text] = t < 1 / 20 ? ['Too fast', 'The traffic is still traffic. The lights need time to move across the picture.']
-        : t < 1 / 3 ? ['Short dashes', 'The lights begin to stretch, but the bus still looks like a bus. This is about as slow as you can go without a tripod.']
+        : t < 1 / 3 ? ['Short dashes', 'The lights begin to stretch, but you can still tell there is a bus. Without a tripod, about 1/8 second is as slow as you can go.']
           : t < 3 ? ['Long streaks, sharp person', 'The traffic has melted into lines of light, and most people can stand still for this long.']
             : ['Solid lines, softer person', 'The lines run right across, but nobody stands perfectly still for this long: look at their face.'];
       ui.say(title, `${text} (${readout(st)})`); slider.set(t);
@@ -264,21 +283,21 @@
   // Nobody swings the camera at exactly the car's speed: the demo's turn is 4% too slow, so a slow shutter
   // softens the car as well.
   const CAR = { v: 12 * 0.96, Z: 10.5, aim: { x: -0.27, y: 0.03 } };
+  // With the camera still, `pan` still sets where it points, so both choices frame the car alike.
+  const panAt = (t, follow) => evenly(t, Lab.scene('follow').ev, 'AUTO2', { scene: 'follow', focus: 'car', support: 'stab', pan: follow ? CAR : { ...CAR, v: 0 } });
   function pan(ui) {
     let t = 1 / 60, follow = true;
     const how = ui.chips('The camera', [['yes', 'Follows the car'], ['no', 'Stays still']], v => { follow = v === 'yes'; update(); });
     const slider = ui.slider('Shutter', [1 / 500, 1 / 250, 1 / 125, 1 / 60, 1 / 30, 1 / 15, 1 / 8], secs, (v, fast) => { t = v; update(fast); });
     function update(fast) {
-      const st = evenly(t, Lab.scene('follow').ev, { scene: 'follow', focus: 'car', support: 'stab' });
-      // With nothing moving, `pan` still sets where the camera points, so both choices frame the car alike.
-      const pic = { ...st, pan: follow ? CAR : { ...CAR, v: 0 } };
-      const [title, text] = !follow ? (t > 1 / 100 ? ['The car blurs instead', 'With the camera still, the street is sharp and the car is the smear. That is the opposite of what you want here.'] : ['Everything is frozen', 'The shutter is so fast that nothing moves in the picture, so the car could be parked.'])
+      const st = panAt(t, follow);
+      const [title, text] = !follow ? (t > 1 / 200 ? ['The car blurs instead', 'With the camera still, the street is sharp and the car is the smear. That is the opposite of what you want here.'] : ['Everything is frozen', 'The shutter is so fast that nothing moves in the picture, so the car could be parked.'])
         : t < 1 / 200 ? ['Too fast', 'You followed the car, but the shutter was too quick for the street to streak. It looks parked.']
-          : t < 1 / 100 ? ['A little movement', 'The street has begun to smear, and the car is easy to keep sharp. A good speed for your first tries.']
+          : t < 1 / 100 ? ['A little movement', 'The street has begun to smear, and the car is easy to keep sharp. By day, this is a good speed for your first tries.']
           : t < 1 / 12 ? ['That is the shot', 'The car is sharp because the camera moved with it. Everything you swept past turned into streaks.']
             : ['Lots of speed, harder to keep sharp', 'The streaks are long, but any wobble in your swing now shows on the car too. Take plenty and keep the best.'];
       ui.say(title, `${text} (${readout(st)})`); slider.set(t); how.set(follow ? 'yes' : 'no');
-      ui.paint(f => labShot(ui.ctx, pic, f), fast);
+      ui.paint(f => labShot(ui.ctx, st, f), fast);
     }
     update();
   }
@@ -333,16 +352,18 @@
   // The lights are smeared on their own, on black, because a lamp is far brighter than the sky round it: its
   // streak stays bright even though it is spread thin, while the sky only blurs.
   let zoomBase = null, zoomLights = null;
-  function zoomSmear(from, range) {
+  // The result is on one of two work canvases, so use it before smearing anything else.
+  function zoomSmear(from, range, s) {
+    const w = W * s, h = H * s;
     for (let i = 0, k = range; i < 7; i++) {
       k = Math.sqrt(k);
-      const c = mk(W, H), q = c.getContext('2d'); q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.5;
-      q.drawImage(from, 0, 0); q.translate(W / 2, H / 2); q.scale(k, k); q.translate(-W / 2, -H / 2); q.drawImage(from, 0, 0);
+      const c = scratch(i % 2 ? 'zoomA' : 'zoomB', w, h), q = c.getContext('2d'); q.globalCompositeOperation = 'lighter'; q.globalAlpha = 0.5;
+      q.drawImage(from, 0, 0, w, h); q.translate(w / 2, h / 2); q.scale(k, k); q.translate(-w / 2, -h / 2); q.drawImage(from, 0, 0, w, h);
       from = c;
     }
     return from;
   }
-  function zoomPicture(g, to, hold) {
+  function zoomPicture(g, to, hold, fast) {
     if (!zoomBase) {
       zoomBase = mk(W, H); const b = zoomBase.getContext('2d'); nightSky(b, 520); cityline(b, 520, 23); tower(b, 450, 522, 440);
       zoomLights = mk(W, H);                               // the same picture with everything but the lights blacked out
@@ -351,36 +372,48 @@
       const l = zoomLights.getContext('2d'); l.putImageData(img, 0, 0);
       l.fillStyle = 'rgba(0,0,0,0.7)'; l.fillRect(375, 0, 150, 521);    // the tower is big, so it needs less of a boost than a window
     }
-    const range = to / 18, streaks = zoomSmear(zoomLights, range);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(zoomSmear(zoomBase, range), 0, 0);
+    const range = to / 18, s = fast ? 0.5 : 1;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(zoomSmear(zoomBase, range, s), 0, 0, W, H);
     if (hold) { g.globalCompositeOperation = 'source-over'; g.globalAlpha = 0.6; g.drawImage(zoomBase, 0, 0); }
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; for (let i = 0; i < 3; i++) g.drawImage(streaks, 0, 0);
+    const streaks = zoomSmear(zoomLights, range, s);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1; for (let i = 0; i < 3; i++) g.drawImage(streaks, 0, 0, W, H);
     g.globalCompositeOperation = 'source-over';
   }
   function zoom(ui) {
     let to = 50, hold = true;
     const how = ui.chips('While the shutter is open', [['hold', 'Hold still, then turn'], ['all', 'Turn the whole time']], v => { hold = v === 'hold'; update(); });
     const slider = ui.slider('Zoom from 18 to', [20, 24, 35, 50, 70, 100, 135], v => v + NBSP + 'mm', (v, fast) => { to = v; update(fast); });
-    function update() {
+    function update(fast) {
       const [title, text] = to < 30 ? ['A small turn', 'The lights only stretch a little, so it can look like a mistake. Turn further.']
         : hold ? ['Sharp tower, rushing lights', 'Holding still at the start records a sharp picture. The turn then pulls every light outwards from the middle.']
           : ['All movement', 'With no pause at the start nothing is sharp, and the tower dissolves into the streaks.'];
       ui.say(title, text); slider.set(to); how.set(hold ? 'hold' : 'all');
-      ui.paint(() => zoomPicture(ui.ctx, to, hold));
+      ui.paint(f => zoomPicture(ui.ctx, to, hold, f), fast);
     }
     update();
   }
 
   // ---------- the controls every demo is built from ----------
+  // A held slider draws at half size. Letting go draws it sharp, wherever the finger is by then: the slider
+  // itself says nothing if it is let go of at the value it started from.
+  let settle = null, listening = false;
+  const settled = () => { const f = settle; settle = null; if (f) f(); };
   function kit(host, open) {
+    if (!listening) { listening = true; ['pointerup', 'pointercancel', 'blur'].forEach(n => addEventListener(n, settled)); }
+    settle = null;
     host.innerHTML = '<div class="demo"><div class="demo-pic"><canvas width="900" height="600"></canvas><p class="demo-say" aria-live="polite"><b></b> <span></span></p></div><div class="demo-ctl"></div></div>';
     const cv = host.querySelector('canvas'), ctl = host.querySelector('.demo-ctl'), say = host.querySelector('.demo-say');
     const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const group = label => { const d = add('div', 'demo-grp'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', label); d.append(add('span', 'sub-label', label)); const r = add('div', 'row'); d.append(r); ctl.append(d); return r; };
-    let job = null, fastJob = false, onDrag = null, last = null;
+    let job = null, fastJob = false, onDrag = null, grab = null, said = '';
+    cv.setAttribute('role', 'img');
     const ui = {
       ctx: cv.getContext('2d'),
-      say(title, text) { say.firstChild.textContent = title + '.'; say.lastChild.textContent = text; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Demo picture. ${title}.`); },
+      // Only when the words change: a screen reader reads the caption out every time it is written.
+      say(title, text) {
+        if (said === title + text) return;
+        said = title + text; say.firstChild.textContent = title + '.'; say.lastChild.textContent = text; cv.setAttribute('aria-label', `Demo picture. ${title}.`);
+      },
       // Draw at the next frame, once, however many changes come in before it.
       paint(fn, fast) { const idle = !job; job = fn; fastJob = !!fast; if (idle) requestAnimationFrame(() => { const f = job; job = null; f(fastJob); }); },
       chips(label, opts, pick) {
@@ -400,22 +433,26 @@
       slider(label, stops, fmt, input) {
         const d = add('label', 'demo-sl'), i = add('input'), o = add('output'); i.type = 'range'; i.min = 0; i.max = stops.length - 1; i.step = 1;
         d.append(add('span', 'sl-label', label), i, o); ctl.append(d);
-        i.addEventListener('input', () => input(stops[+i.value], true)); i.addEventListener('change', () => input(stops[+i.value], false));
+        const sharp = () => input(stops[+i.value], false);
+        i.addEventListener('input', () => { settle = sharp; input(stops[+i.value], true); }); i.addEventListener('change', () => { settle = sharp; settled(); });
         return { set: v => { i.value = stops.indexOf(v); o.textContent = fmt(v); i.setAttribute('aria-valuetext', fmt(v)); }, show: on => { d.hidden = !on; } };
       },
       note() { const p = add('p', 'note'); ctl.append(p); return p; },
       link(text, show) { const p = add('p'), b = add('button', 'chip small', text); b.type = 'button'; b.addEventListener('click', () => open(show)); p.append(b); ctl.append(p); },
-      // Dragging the picture (or the arrow keys on it) moves the second shot. Off the rest of the time, so a
-      // finger on the picture scrolls the page as usual.
+      // Dragging the picture (or the arrow keys on it) moves the second shot: fn has start() and by(dx, dy, end).
+      // Off the rest of the time (null), so a finger on the picture scrolls the page as usual.
       drag(fn) { onDrag = fn; cv.classList.toggle('grab', !!fn); if (fn) cv.tabIndex = 0; else cv.removeAttribute('tabindex'); }
     };
     const px = e => { const r = cv.getBoundingClientRect(); return [e.clientX * W / r.width, e.clientY * H / r.height]; };
-    cv.addEventListener('pointerdown', e => { if (!onDrag || e.button) return; last = px(e); cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { if (!last || !onDrag) return; const p = px(e); onDrag(p[0] - last[0], p[1] - last[1], false); last = p; });
-    ['pointerup', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { if (!last) return; last = null; if (onDrag) onDrag(0, 0, true); }));
+    // One finger moves the shot: a second one is ignored, so a pinch doesn't make it jump.
+    const pull = (e, end) => { if (!grab || e.pointerId !== grab.id) return; const p = px(e); if (onDrag) onDrag.by(p[0] - grab.p[0], p[1] - grab.p[1], end); if (end) grab = null; };
+    cv.addEventListener('pointerdown', e => { if (!onDrag || e.button || grab) return; grab = { id: e.pointerId, p: px(e) }; onDrag.start(); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => pull(e, false));
+    cv.addEventListener('pointerup', e => pull(e, true));
+    cv.addEventListener('lostpointercapture', e => { if (grab && e.pointerId === grab.id) { grab = null; if (onDrag) { onDrag.start(); onDrag.by(0, 0, true); } } });
     cv.addEventListener('keydown', e => {
       const d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
-      if (d && onDrag) { e.preventDefault(); onDrag(d[0], d[1], true); }
+      if (d && onDrag && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); onDrag.start(); onDrag.by(d[0], d[1], true); }
     });
     return ui;
   }
@@ -426,14 +463,22 @@
     double: g => { const c = mk(W, H); mix(c, shotCanvas('tower', 1), shotCanvas('friend', 1), 'BRIGHT', 1); g.drawImage(c, 0, 0); },
     streaks: g => labShot(g, streetAt(1)),
     paint: g => paintPicture(g, SHAPES.halo, 15),
-    pan: g => labShot(g, { ...evenly(1 / 15, Lab.scene('follow').ev, { scene: 'follow', focus: 'car', support: 'stab' }), pan: CAR }),
+    pan: g => labShot(g, panAt(1 / 15, true)),
     zoom: g => zoomPicture(g, 50, true)
   };
 
+  const thumbs = {};
   window.CreativeDemos = {
     ids: Object.keys(DEMOS),
     // Build the demo inside host. open(show) follows a "show" link such as "lab:scene=streaks".
     mount(id, host, open) { DEMOS[id](kit(host, open)); },
-    thumb(id, canvas) { const c = mk(W, H); THUMBS[id](c.getContext('2d')); canvas.getContext('2d').drawImage(c, 0, 0, canvas.width, canvas.height); }
+    // The tile's picture, drawn once and then copied.
+    thumb(id, canvas) {
+      if (!thumbs[id]) {
+        const c = scratch('thumb', W, H); THUMBS[id](c.getContext('2d'));
+        thumbs[id] = mk(canvas.width, canvas.height); thumbs[id].getContext('2d').drawImage(c, 0, 0, canvas.width, canvas.height);
+      }
+      canvas.getContext('2d').drawImage(thumbs[id], 0, 0, canvas.width, canvas.height);
+    }
   };
 })();
