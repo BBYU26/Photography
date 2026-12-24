@@ -832,7 +832,9 @@ XT5.menus.shooting = {
           options: [
             { name: 'ON', note: 'then pick how shots combine: ADDITIVE (adds them together), AVERAGE (balances brightness), BRIGHT (keeps the brightest pixel), DARK (keeps the darkest pixel)' },
             { name: 'OFF', note: 'off' }
-          ]
+          ],
+          effect: 'After the first shot, MENU/OK keeps it on the screen as a guide while you line up the next one. ◀ takes a shot again, and DISP/BACK finishes the picture. ADDITIVE gets brighter with every shot, so you may need to lower the exposure compensation.',
+          pixel: 'The Pixel\'s camera app has no equivalent: there you would combine two photos in an editing app.'
         },
         {
           id: 'pixel-shift-multi-shot',

@@ -2,6 +2,8 @@
 // road 12 m, street lamps 16 m, a lit arch bridge 150 m, a skyline 400 m under a dark sky. The cars'
 // head and tail lights are drawn as streaks as long as the distance a car moves while the shutter is
 // open, so a tripod shot at 1/4 s or several seconds gives the classic light trails.
+// The same street makes two more scenes, at the end of the file: 'streaks' (a person standing in front of the
+// traffic) and the hidden 'follow' (one car for the Creative tab's panning demo).
 (function () {
   'use strict';
   const Lab = window.Lab;
@@ -306,9 +308,9 @@
   // A car's x at local position lx (metres from its rear), for any car.
   const carX = (c, lx) => c.x + c.dir * (lx - c.L / 2);
 
-  function cars(g, v) {
+  function cars(g, v, list = CARS) {
     const { P, S } = v;
-    CARS.slice().sort((a, b) => b.Z - a.Z).forEach(c => {
+    list.slice().sort((a, b) => b.Z - a.Z).forEach(c => {
       const Z = c.Z, pt = (lx, ly) => P(carX(c, lx), ly, Z), s = m => S(m, Z);
       const [gx, gy] = pt(c.L / 2, 0), ry = (P(0, 0, Z - 0.9)[1] - P(0, 0, Z + 0.9)[1]) / 2;
       if (gx < -s(c.L) || gx > 900 + s(c.L)) return;
@@ -374,9 +376,17 @@
     }
   }
 
-  function trails(g, v) {
+  // The streaks of a light at x0 on every periodic copy, merged so overlapping spans are drawn once.
+  function spans(x0, half) {
+    if (half * 2 >= PERIOD) return [[-200, 200]];
+    const out = [];
+    for (let j = -4; j <= 4; j++) out.push([x0 + j * PERIOD - half, x0 + j * PERIOD + half]);
+    return out;
+  }
+
+  function trails(g, v, list = CARS) {
     const { P, S } = v, half = CAR_SPEED * v.t / 2, yEnd = P(0, 0, NEAR_KERB_Z)[1] - 2;
-    CARS.forEach(c => {
+    list.forEach(c => {
       const Z = c.Z, gy = P(0, 0, Z)[1], long = half * 2 > 6;
       for (let j = -4; j <= 4; j++) {
         const off = j * PERIOD;
@@ -390,21 +400,14 @@
           }
         }
       }
-      // The streaks of the periodic copies, merged so overlapping spans are drawn once.
-      const merged = x0 => {
-        if (half * 2 >= PERIOD) return [[-200, 200]];
-        const out = [];
-        for (let j = -4; j <= 4; j++) out.push([x0 + j * PERIOD - half, x0 + j * PERIOD + half]);
-        return out;
-      };
-      merged(carX(c, c.L - 0.12)).forEach(s => streak(g, v, s[0], s[1], 0.74, Z, '255,243,214', 0.2, gy, yEnd));
-      merged(carX(c, 0.12)).forEach(s => streak(g, v, s[0], s[1], 0.86, Z, '255,52,40', 0.16, gy, yEnd));
+      spans(carX(c, c.L - 0.12), half).forEach(s => streak(g, v, s[0], s[1], 0.74, Z, '255,243,214', 0.2, gy, yEnd));
+      spans(carX(c, 0.12), half).forEach(s => streak(g, v, s[0], s[1], 0.86, Z, '255,52,40', 0.16, gy, yEnd));
     });
   }
 
-  // ---------- foreground: wet paving and a railing, 3 m ----------
-  function railing(g, v) {
-    const { P, S, W, H } = v, Z = 3;
+  // ---------- foreground: wet paving, and a railing at 3 m ----------
+  function paving(g, v) {
+    const { P, S, W, H } = v;
     const [, yTop] = P(0, 0.15, NEAR_KERB_Z);
     if (yTop < H) {
       const pg = g.createLinearGradient(0, yTop, 0, H); pg.addColorStop(0, '#1c1e28'); pg.addColorStop(1, '#0d0f16');
@@ -429,7 +432,12 @@
         });
       });
     }
-    // Railing: posts, a round top rail with a warm highlight, a low rail and fine balusters.
+  }
+
+  // Railing: posts, a round top rail with a warm highlight, a low rail and fine balusters.
+  function railing(g, v) {
+    const { P, S, W, H } = v, Z = 3;
+    paving(g, v);
     const rail = (xm, ym) => P(xm, ym, Z), fine = Math.max(1.2, S(0.022, Z));
     g.fillStyle = '#0c1018';
     for (let xm = -9.0; xm <= 9.0; xm += 0.14) { const [px, py] = rail(xm, 1.04), [, pb] = rail(xm, 0.12); g.fillRect(px - fine / 2, py, fine, Math.max(H, pb) - py + 2); }
@@ -479,6 +487,136 @@
         why: 'On a tripod with the C4 preset\'s tripod dials (T, f/8, ISO 125), a 4-second exposure turns the cars into streaks of light, while the street, the bridge and the skyline stay sharp. It comes out a third of a stop bright; 2 seconds would be two thirds of a stop dark. The lab offers only 2, 4, 8, 15 and 30 seconds; on the camera the rear dial has steps in between, and about 3 seconds would land on 0.' },
       { id: 'handheld', name: 'Hand-held street', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO3', comp: '-⅔', focal: 18, focus: 'lamps' },
         why: 'The C4 preset in your hands: the lens fully open, auto ISO up to 12800, and ⅔ stop darker so the lights don\'t burn out. With O.I.S. the street comes out sharp, but the passing cars blur.' }
+    ]
+  });
+
+  // ==================== Light streaks behind a person ====================
+  // The same street from the pavement, with a person 2.5 m away and a bus among the traffic. The camera is
+  // lower (1.25 m), so the car lights run behind the person's chest and the bus lights above their head.
+  const PERSON_X = -0.34;
+  const BUS = { x: 6.4, Z: 13, dir: -1, L: 11, H: 3.05 };
+  const TRAFFIC = CARS.slice(1);            // the two cars in the near lane; the bus has the far lane
+
+  function bus(g, v) {
+    const { P, S } = v, Z = BUS.Z, x0 = BUS.x - BUS.L / 2, s = m => S(m, Z);
+    const [lx, ty] = P(x0, BUS.H, Z), [, by] = P(x0, 0.32, Z), w = s(BUS.L), h = by - ty;
+    if (lx > 940 || lx + w < -40) return;
+    const [, gy] = P(0, 0, Z);
+    g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.ellipse(lx + w / 2, gy, w * 0.52, Math.max(2, s(0.09)), 0, 0, 7); g.fill();
+    const bg = g.createLinearGradient(0, ty, 0, by); bg.addColorStop(0, '#6e2430'); bg.addColorStop(0.5, '#41141c'); bg.addColorStop(1, '#16070a');
+    g.fillStyle = bg; g.beginPath();
+    const r = s(0.22); g.moveTo(lx + r, ty); g.lineTo(lx + w - r, ty); g.quadraticCurveTo(lx + w, ty, lx + w, ty + r); g.lineTo(lx + w, by); g.lineTo(lx, by); g.lineTo(lx, ty + r); g.quadraticCurveTo(lx, ty, lx + r, ty); g.fill();
+    // Lit windows with a few passengers' heads, and the door near the front.
+    const [, wt] = P(0, 2.55, Z), [, wb] = P(0, 1.5, Z);
+    for (let i = 0; i < 7; i++) {
+      const [ax] = P(x0 + 0.35 + i * 1.5, 0, Z), ww = s(1.32);
+      const wg = g.createLinearGradient(0, wt, 0, wb); wg.addColorStop(0, '#fff0c8'); wg.addColorStop(1, '#d9b678');
+      g.fillStyle = wg; g.fillRect(ax, wt, ww, wb - wt);
+      if (hash(i + 401) < 0.6) { g.fillStyle = '#3a2620'; g.beginPath(); g.arc(ax + ww * (0.3 + 0.4 * hash(i + 11)), wb - s(0.2), s(0.13), 0, 7); g.fill(); g.fillRect(ax + ww * (0.3 + 0.4 * hash(i + 11)) - s(0.2), wb - s(0.1), s(0.4), s(0.1)); }
+    }
+    g.fillStyle = 'rgba(255,196,130,0.35)'; g.fillRect(lx + r, ty, w - 2 * r, Math.max(1, s(0.04)));
+    [1.9, BUS.L - 2.2].forEach(m => {
+      const [wx, wy] = P(x0 + m, 0.46, Z), wr = s(0.46);
+      g.fillStyle = '#07070b'; g.beginPath(); g.arc(wx, wy, wr, 0, 7); g.fill();
+      g.fillStyle = '#4b5166'; g.beginPath(); g.arc(wx, wy, wr * 0.55, 0, 7); g.fill();
+    });
+  }
+
+  // The bus's lights: marker lamps along the roof line, head and tail lamps, and the glow of its windows.
+  function busTrails(g, v) {
+    const { P, S } = v, Z = BUS.Z, half = CAR_SPEED * v.t / 2, gy = P(0, 0, Z)[1], yEnd = P(0, 0, NEAR_KERB_Z)[1] - 2;
+    const front = BUS.x - BUS.L / 2 + 0.1, back = BUS.x + BUS.L / 2 - 0.1;
+    const run = (x0, ym, rgb, bulbM, refl) => spans(x0, half).forEach(s => streak(g, v, s[0], s[1], ym, Z, rgb, bulbM, gy, refl ? yEnd : 0));
+    // The windows smear into a soft band. It is as long as the bus plus the distance it drives.
+    const [, y0] = P(0, 2.55, Z), [, y1] = P(0, 1.5, Z), a = 0.22 * Math.min(1, half * 2 / BUS.L), bands = 6;
+    if (a > 0.02) spans(BUS.x, half).forEach(([xa, xb]) => {
+      const [ax] = P(xa - BUS.L / 2, 0, Z), [bx] = P(xb + BUS.L / 2, 0, Z), l = Math.max(-60, ax), rr = Math.min(v.W + 60, bx);
+      if (rr <= l) return;
+      // Several thinner bands inside each other: brightest in the middle, soft at the top and bottom edges.
+      const fade = Math.min(0.45, S(BUS.L * 0.6, Z) / (rr - l)), wg = g.createLinearGradient(l, 0, rr, 0), k = a / bands;
+      wg.addColorStop(0, `rgba(255,222,160,${ax > -60 ? 0 : k})`); wg.addColorStop(fade, `rgba(255,222,160,${k})`);
+      wg.addColorStop(1 - fade, `rgba(255,222,160,${k})`); wg.addColorStop(1, `rgba(255,222,160,${bx < v.W + 60 ? 0 : k})`);
+      g.fillStyle = wg;
+      for (let i = 0; i < bands; i++) { const cut = (y1 - y0) * 0.06 * i; g.fillRect(l, y0 + cut, rr - l, y1 - y0 - 2 * cut); }
+    });
+    // The rear roof lamps sit a little lower than the front ones, so both lines show on a long exposure.
+    run(front, 2.92, '255,196,96', 0.09); run(back, 2.76, '255,60,44', 0.09);
+    run(front, 0.8, '255,243,214', 0.2, true); run(back, 1.05, '255,52,40', 0.17, true);
+  }
+
+  // The person from the portrait scene, moved to the left third and lit for the night: a street lamp in
+  // front of them, cool shade on the other side. source-atop paints only on the figure, not round it.
+  function person(g, v) {
+    if (!Lab.person) return;
+    const X = PERSON_X, Z = 2.5, P = (a, b, z) => v.P(a + X, b, z);
+    Lab.person(g, { ...v, P });
+    g.save(); g.globalCompositeOperation = 'source-atop';
+    const [xl] = P(-0.3, 0, Z), [xr] = P(0.3, 0, Z), sh = g.createLinearGradient(xl, 0, xr, 0);
+    sh.addColorStop(0, 'rgba(12,16,44,0.62)'); sh.addColorStop(0.55, 'rgba(14,16,40,0.36)'); sh.addColorStop(1, 'rgba(24,16,30,0.16)');
+    g.fillStyle = sh; g.fillRect(0, 0, v.W, v.H);
+    const [, yc] = P(0, 1.25, Z), [, yb] = P(0, 0.5, Z), dn = g.createLinearGradient(0, yc, 0, yb);
+    dn.addColorStop(0, 'rgba(8,10,26,0)'); dn.addColorStop(1, 'rgba(8,10,26,0.6)');
+    g.fillStyle = dn; g.fillRect(0, 0, v.W, v.H);
+    g.restore();
+  }
+
+  // ==================== Panning: the Creative tab's demo ====================
+  // One car crossing the street, for the camera to follow (render's `pan`). hidden: it has no tile in the lab,
+  // which has no control for turning the camera. The car's lights move with it, so they are drawn as points
+  // (t: 0) and the engine smears them by however much the turn misses the car's speed.
+  const FOLLOWED = [CARS[1]];
+  Lab.addScene({
+    id: 'follow', name: 'Follow a car', hidden: true, light: 'Lit night street', ev: 4,
+    camH: 1.3, aim: { x: -0.27, y: 0.05 }, ghosts: true, backdrop,
+    layers: [
+      { id: 'skyline', Z: 400, draw: skyline },
+      { id: 'bridge', Z: 150, draw: bridge },
+      { id: 'quay', Z: 19, draw: quay, target: 'lamps' },
+      { id: 'lamps', Z: LAMP_Z, draw: lamps, lights: true },
+      { id: 'road', Z: 12, draw: road, target: 'car' },
+      { id: 'car', Z: 10.5, draw: (g, v) => cars(g, v, FOLLOWED), motion: { v: CAR_SPEED, angle: 0 } },
+      { id: 'carlights', Z: 10.4, draw: (g, v) => trails(g, { ...v, t: 0 }, FOLLOWED), lights: true, motion: { v: CAR_SPEED, angle: 0 }, target: 'car' }
+    ],
+    targets: {
+      car: { label: 'Car (10.5 m)', at: [-3, 0.9, 10.5] },
+      lamps: { label: 'Street lamps (16 m)', at: [-6.6, LAMP_H, LAMP_Z] }
+    },
+    focus: 'car',
+    moving: { layer: 'car', label: 'Car', speed: 'driving past at about 43 km/h' }
+  });
+
+  Lab.addScene({
+    id: 'streaks', name: 'Light streaks', tag: 'creative shot', light: 'Lit night street', ev: 4,
+    blurb: 'A friend stands still on the pavement while traffic streams past behind them. Slow the shutter to stretch the lights. The lab lets the person sway a few millimetres, as anyone does, so very long exposures soften them.',
+    camH: 1.25, aim: { x: -0.066, y: 0.09 }, ghosts: true, backdrop,   // aimed so the face stays in frame at 135 mm
+    layers: [
+      { id: 'skyline', Z: 400, draw: skyline },
+      { id: 'bridge', Z: 150, draw: bridge },
+      { id: 'quay', Z: 19, draw: quay, target: 'lamps' },
+      { id: 'lamps', Z: LAMP_Z, draw: lamps, lights: true },
+      { id: 'road', Z: 12, draw: road, target: 'traffic' },
+      { id: 'bus', Z: 13, draw: bus, motion: { v: CAR_SPEED, angle: 0 }, target: 'traffic' },
+      { id: 'buslights', Z: 12.9, draw: busTrails, lights: true, target: 'traffic' },
+      { id: 'cars', Z: 11, draw: (g, v) => cars(g, v, TRAFFIC), motion: { v: CAR_SPEED, angle: 0 }, target: 'traffic' },
+      { id: 'trails', Z: 10.9, draw: (g, v) => trails(g, v, TRAFFIC), lights: true, target: 'traffic' },
+      { id: 'pavement', Z: 5, draw: paving, target: 'person' },
+      { id: 'person', Z: 2.5, draw: person, motion: { v: 0.003, max: 0.012 } }
+    ],
+    targets: {
+      person: { label: 'Person (2.5 m)', at: [PERSON_X, 1.565, 2.5] },
+      traffic: { label: 'Traffic (12 m)', at: [1.2, 1.0, 12] },
+      lamps: { label: 'Street lamps (16 m)', at: [0.9, LAMP_H, LAMP_Z] },
+      skyline: { label: 'Skyline (400 m)', at: [0, 40, 400] }
+    },
+    focus: 'person',
+    moving: { layer: 'person', label: 'Person', speed: 'standing still, but swaying a few millimetres' },
+    shots: [
+      { id: 'streaks', name: 'Streaks, sharp person', set: { shutter: '1', aperture: 5.6, iso: 200, focal: 35, focus: 'person', support: 'tripod' },
+        why: 'One second turns the bus and the cars into lines of light, and it is short enough for most people to stand still. Focus on the person, and put them where a street lamp lights their face.' },
+      { id: 'more', name: 'Fill it with light', set: { shutter: 'T', t: 4, aperture: 8, iso: 125, focal: 35, focus: 'person', support: 'tripod' },
+        why: 'Four seconds lets more traffic pass, so the lines run right across the picture. The person has to stand like a statue for all of it: here they sway a few millimetres and come out a little soft. f/8 and ISO 125 make up for most of the extra light, but it is still a third of a stop bright.' },
+      { id: 'hand', name: 'No tripod', set: { shutter: '8', aperture: 3.5, iso: 'A', autoIso: 'AUTO3', focal: 35, focus: 'person' },
+        why: 'About as slow as you can go by hand with O.I.S. ON. The streaks are only short dashes, but the person is sharp. Lean on something, take five or six and keep the best.' }
     ]
   });
 })();

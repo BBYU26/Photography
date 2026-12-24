@@ -3,7 +3,7 @@
 const path = require('path');
 const T = p => path.join(__dirname, '..', 'trainer', p);
 global.window = globalThis;
-['data/controls.js', 'data/menu-shooting.js', 'data/menu-setup.js', 'data/menu-icons.js', 'data/lessons.js', 'data/presets.js', 'data/kit.js', 'data/care.js', 'app/exposure.js', 'app/lab.js'].forEach(f => require(T(f)));
+['data/controls.js', 'data/menu-shooting.js', 'data/menu-setup.js', 'data/menu-icons.js', 'data/lessons.js', 'data/presets.js', 'data/kit.js', 'data/care.js', 'data/creative.js', 'app/exposure.js', 'app/lab.js'].forEach(f => require(T(f)));
 // The lab's scenes: every app/scenes/*.js that index.html loads (registration needs no browser).
 const html = require('fs').readFileSync(T('index.html'), 'utf8');
 const sceneFiles = [...html.matchAll(/<script[^>]* src="(app\/scenes\/[a-z0-9-]+\.js)"[^>]*><\/script>/g)].map(m => m[1]);
@@ -91,9 +91,10 @@ qIds.forEach(id => { if (!items[id]) err(`Q menu item ${id} not in the menus`); 
 badFaces.forEach(v => err(`PART_FACE names view ${v}, which VIEWS doesn't have`));
 // One check for every "Show me" link (lesson steps and care items), so both reject the same mistakes.
 // Lab links set one or more settings: lab:focal=135, lab:scene=sun&focus=subject&focal=135, or lab:all.
-const SCN = () => globalThis.Lab.SCENES, bool = v => v === 'true' || v === 'false';
+// A hidden scene has no tile in the lab, so a link can't open it.
+const SCN = () => globalThis.Lab.SCENES.filter(s => !s.hidden), bool = v => v === 'true' || v === 'false';
 const labVal = {
-  scene: v => SCN().some(s => s.id === v), focus: v => SCN().some(s => s.targets[v]),
+  scene: v => SCN().some(s => s.id === v), focus: v => SCN().some(s => s.targets[v]), shot: v => SCN().some(s => (s.shots || []).some(q => q.id === v)),
   focal: v => /^\d+$/.test(v) && +v >= 18 && +v <= 135, support: v => v === 'hand' || v === 'tripod', ois: bool, filter: bool,
   shutterDial: v => E.SHUTTER_DIAL.includes(v), aperture: v => E.APERTURES.includes(+v), isoDial: v => E.ISO_DIAL.includes(v), compDial: v => E.COMP_DIAL.includes(v)
 };
@@ -110,6 +111,9 @@ function checkShow(show, at) {
     kv.forEach(([k, v]) => { if (!Object.hasOwn(labVal, k)) err(`${at}: unknown lab setting ${k}`); else if (v == null || !labVal[k](v)) err(`${at}: lab setting ${k}=${v} is not a valid value`); });
     const sc = kv.find(p => p[0] === 'scene'), fo = kv.find(p => p[0] === 'focus');
     if (sc && fo && labVal.scene(sc[1]) && !globalThis.Lab.scene(sc[1]).targets[fo[1]]) err(`${at}: scene ${sc[1]} has no focus target ${fo[1]}`);
+    // A shot belongs to one scene, so a link to a shot names its scene too.
+    const sh = kv.find(p => p[0] === 'shot');
+    if (sh && !(sc && labVal.scene(sc[1]) && (globalThis.Lab.scene(sc[1]).shots || []).some(q => q.id === sh[1]))) err(`${at}: a lab link to shot ${sh[1]} needs the scene that has it`);
   }
 }
 X.lessons.forEach(l => {
@@ -218,6 +222,52 @@ if (X.care && !text(X.care.intro)) err('care: needs an intro');
 });
 if (!X.care) err('data/care.js did not load');
 
-console.log(`${Object.keys(items).length} menu items, ${controls.size} controls, ${X.lessons.length} lessons, ${X.presets.length} presets, ${X.kit.length} kit entries, ${X.care ? X.care.sections.length : 0} care sections`);
+// Creative shots: a demo for each, a full set of dials, real menu settings, and sources.
+const CR = X.creative;
+if (!CR) err('data/creative.js did not load');
+else {
+  // creative.js draws only when a demo is mounted, so its list of demos can be read here without a browser.
+  require(T('app/creative.js'));
+  const demos = globalThis.CreativeDemos.ids, ids = CR.shots.map(s => s.id);
+  if (!text(CR.intro)) err('creative: needs an intro');
+  if (!html.includes('<script src="app/creative.js"></script>')) err('app/creative.js is not loaded by index.html');
+  demos.forEach(d => { if (!CR.shots.some(s => s.demo === d)) err(`creative: demo ${d} is used by no shot`); });
+  CR.shots.forEach((s, i) => {
+    const at = `creative ${s.id}`;
+    if (!/^[a-z0-9-]+$/.test(s.id || '')) err(`${at}: id must be lowercase letters, digits and dashes`);
+    if (ids.indexOf(s.id) !== i) err(`${at}: two shots share this id`);
+    ['name', 'kicker', 'summary', 'pixel', 'saved', 'after'].forEach(k => { if (!text(s[k])) err(`${at}: needs ${k}`); });
+    ['need', 'tips'].forEach(k => { if (!texts(s[k]) || !s[k].length) err(`${at}: ${k} must be a list of text`); });
+    if (!demos.includes(s.demo)) err(`${at}: app/creative.js has no demo ${s.demo}`);
+    if (s.lab != null && !SCN().some(q => q.id === s.lab)) err(`${at}: lab scene ${s.lab} does not exist`);
+    if (!X.presets.some(p => p.id === s.base)) err(`${at}: preset ${s.base} does not exist`);
+    // The dials aren't saved in a bank, so a shot lists every one of them, each once.
+    const dials = s.dials.map(d => d.control);
+    DIALS_EVERYWHERE.forEach(c => { if (!dials.includes(c)) err(`${at}: no row for ${c}`); });
+    s.dials.forEach((d, k) => {
+      if (!controls.has(d.control)) err(`${at}: unknown control ${d.control}`);
+      if (dials.indexOf(d.control) !== k) err(`${at}: ${d.control} is listed twice`);
+      if (dialValues[d.control] && !dialValues[d.control].includes(d.v)) err(`${at}: ${d.control} has no position ${d.v}`);
+      if (d.control === 'lens-aperture-ring' && !E.APERTURES.includes(parseFloat(d.v.replace('f/', '')))) err(`${at}: the aperture ring has no ${d.v}`);
+      if (!text(d.why)) err(`${at}: ${d.control} needs a why`);
+    });
+    if (dials.includes('lens-aperture-ring') !== (s.dials.find(d => d.control === 'lens-aperture-switch') || {}).v?.startsWith('Ring')) err(`${at}: list the aperture ring exactly when the aperture mode switch is on Ring`);
+    s.menu.forEach((m, k) => {
+      const it = items[m.id];
+      if (!it || !photoItems.has(m.id)) return err(`${at}: ${m.id} is not in the photo menu`);
+      if (s.menu.findIndex(q => q.id === m.id) !== k) err(`${at}: ${m.id} is listed twice`);
+      if (it.options && !it.options.some(o => m.v === o.name || m.v.startsWith(o.name + ' '))) err(`${at}: ${m.id} has no option "${m.v}"`);
+      if (!text(m.why)) err(`${at}: ${m.id} needs a why`);
+    });
+    if (!s.menu.length && !text(s.menuNote)) err(`${at}: with no menu settings it needs a menuNote`);
+    if (!Array.isArray(s.steps) || !s.steps.length) return err(`${at}: needs steps`);
+    s.steps.forEach((q, k) => { if (!text(q.text)) err(`${at}: step ${k} has no text`); if (q.from != null && q.from !== 'fujifilm') err(`${at}: step ${k}: "from" can only be fujifilm`); });
+    if (!Array.isArray(s.sources) || !s.sources.length) return err(`${at}: has no source`);
+    s.sources.forEach(q => { if (!q || !text(q.label) || !/^https:\/\//.test(q.url || '')) err(`${at}: source needs a label and an https url`); });
+    if (s.steps.some(q => q.from) && !s.sources.some(q => FUJI.test(q.url || ''))) err(`${at}: a step says "Fujifilm says" but no Fujifilm page is cited`);
+  });
+}
+
+console.log(`${Object.keys(items).length} menu items, ${controls.size} controls, ${X.lessons.length} lessons, ${X.presets.length} presets, ${X.kit.length} kit entries, ${X.care ? X.care.sections.length : 0} care sections, ${CR ? CR.shots.length : 0} creative shots`);
 console.log(errors ? `${errors} errors, ${warnings} warnings` : `no errors, ${warnings} warnings`);
 process.exit(errors ? 1 : 0);

@@ -98,6 +98,14 @@ The blur and exposure use real optics maths for this sensor and lens (APS-C, the
 
   Each sets shutter, aperture, ISO, auto ISO limit, exposure compensation, zoom, focus and tripod, so it comes out the same whatever was set before. The UV filter stays as it is, so the ghosts in night scenes still follow it. It shows a note labelled as advice, plus how to set it on the camera; that line is written from the same settings. Where a C1–C7 preset covers the shot, the shot uses its dials; in a preset's scene, a shot on auto ISO uses that bank's AUTO limit (except "Less grain", whose point is AUTO1). Each was checked in the lab, and the notes say what it costs. Sharp cars at night needs ISO 12800 and is still 0.6 stop dark; 1/500 s would be 1.6 stops dark. Freezing the cyclist at night is 2 stops dark. Bright sun keeps the waterfall to 1/60 s, so the note mentions an ND filter, which isn't in the kit. The note changes only when a shot is pressed or the scene changes, so it never moves the sliders while one is dragged.
 
+- **Creative shots** (tab "Creative", 24 Dec). Bobby had seen someone photograph Tokyo Tower, keep it on the screen and combine it with a second photo, and light streaks behind a person, and asked for "creative shots like these". Those two came first: double exposure (the camera's MULTI EXPOSURE) and light streaks. Three more in the same spirit were Claude's choice: light painting, panning and zoom burst. Each has a demo to play with, what to bring, the settings to copy, the steps, what the camera saves and what to set back afterwards.
+  - The double exposure demo works like the camera: take shot 1, press MENU/OK, line shot 2 up over the ghost of shot 1, finish with DISP/BACK, then compare the four ways of blending.
+  - Each shot starts from a preset Bobby already has (C4, or C1 for panning). It lists all the dials, because banks don't store them, and only the menu settings to change or check, in the camera's order. Nothing uses C5.
+  - The settings are a list of cards rather than a table, so on a phone the reasons aren't off the side of the screen.
+  - The effects lab has a new scene, Light streaks, with three shots to try. A second new scene, for panning, shows only in the Creative tab.
+  - The double exposure, light painting and zoom burst demos are drawings of the idea. The other two are real effects-lab pictures, with this lens's optics.
+  - The kit has no tripod or flash. The steps offer a wall instead of a tripod where that works, and none needs a flash.
+
 ## Check on the camera (things the manual text could not settle)
 
 When Bobby checks one of these on the camera, update the 3D model or the explainer, and remove it from this list.
@@ -110,6 +118,8 @@ When Bobby checks one of these on the camera, update the 3D model or the explain
 - Whether USB CARD READER mounts the card on Linux (the manual covers only Windows and macOS).
 - Which Neewer grip it is, and whether the battery door opens with it fitted.
 - RECALL CUSTOM 1 SETTING on Fn1: whether, with C2 loaded, the second press brings C2 back (the manual only says it restores the previous settings), and whether that still works after the camera has been switched off and on. Also what SELECT CUSTOM SETTING shows when it is on a button; the manual doesn't say.
+- MULTI EXPOSURE, which the manual leaves open: whether it goes back to OFF after a picture, whether FINE+RAW keeps the RAW of each separate shot, whether it is greyed out with the drive dial off S (the last two are what X-T5 owners report), and whether a custom-settings bank stores it.
+- Panning with the XF18-135: whether the O.I.S. switch is better ON or OFF. The panning page says OFF, on Canon's advice for its own lenses.
 - Whether the filter has a front thread, and whether the lens hood fits over it at 18 mm.
 - The set-up folders under the wrench: what the title says once you are inside a folder (the trainer shows the folder's name), whether ◀ and BACK both go back to the list of folders, and where ▲ and ▼ go past the first or last folder (the trainer runs on into the next icon's settings).
 - In P with ISO on A: whether program shift (rear dial) can pick a shutter speed slower than MIN. SHUTTER SPEED while ISO is still below its limit. The lab lets it: its P mode raises ISO to suit the aperture the shifted program picked, then runs the shifted program again at that ISO, which closes the aperture and leaves the shutter only part of the way to the minimum.

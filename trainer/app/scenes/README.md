@@ -12,6 +12,8 @@ Lab.addScene({
   id: 'street',                 // unique, lowercase
   name: 'City street',          // shown on the scene tile
   preset: 'street',             // the preset (data/presets.js id) this scene goes with, if any
+  tag: 'creative shot',         // optional: small text on the tile of a scene with no preset
+  hidden: false,                // true: no tile and no links; only app/creative.js uses the scene
   blurb: 'One line on what to try here.',
   light: 'Overcast daylight',   // the light, in words
   ev: 12,                       // scene brightness, EV at ISO 100 (sun 15, overcast 12, indoor 6-8, night street 3-5)
@@ -103,6 +105,15 @@ a waving hand, or water pouring over a ledge would otherwise be smeared metres a
 long exposure. For example `motion: { v: 0.1, max: 0.04 }` for a swaying flower head.
 
 Everything moving in one layer is smeared the same way, so keep in it only what moves.
+
+`render` also takes `pan: { v, Z, aim }`, for a camera that turns to follow something crossing the frame at
+v m/s, Z metres away. Every layer then smears by how much it falls behind or runs ahead of the turn. The
+lab has no control for it: the Creative tab's panning demo uses it with the hidden scene `follow`.
+
+## Sharing drawings
+
+Scene files can lend each other drawings through `Lab`: `Lab.person(g, v)` is the golden-hour portrait's
+person. A borrower calls it when it draws, not when it loads, because `portrait.js` may load later.
 
 ## Checking a scene
 

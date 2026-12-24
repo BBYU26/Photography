@@ -130,6 +130,7 @@ Lab links set one or more settings, joined by `&`: `lab:focal=135`, `lab:scene=s
 Settings: `scene` (an id from `app/scenes/*.js`), `focus` (a target id; without `scene`, the lab moves to the park in its last
 light, or another scene with that target, when the current scene lacks it), `focal` (18–135), `support` (`hand` or `tripod`),
 `ois` and `filter` (`true` or `false`), and the dial values `shutterDial`, `aperture`, `isoDial`, `compDial`.
+`shot` presses one of a scene's "Try a shot" buttons and needs its `scene` too: `lab:scene=streaks&shot=streaks`.
 `tools/check-data.js` checks every value.
 
 ## `data/presets.js`: `XT5.presets`
@@ -178,3 +179,36 @@ The Care tab. `#care/<section id>` opens it at that section, and a lesson step c
   } ]
 }
 ```
+
+## `data/creative.js`: `XT5.creative`
+
+The Creative tab: one page per shot, at `#creative/<shot id>`. `#creative` shows a tile for each.
+
+```js
+{
+  intro: 'One paragraph.',
+  shots: [ {
+    id: 'streaks', name: 'Light streaks behind someone', kicker: 'A few words over the name on the tile',
+    summary: 'What the picture is and why it works.',
+    demo: 'streaks',              // the demo in app/creative.js, which also draws the tile's picture
+    lab: 'streaks',               // optional: the effects-lab scene for this shot, which then links back here
+    need: ['What to bring'], pixel: 'What the Pixel does instead.',
+    base: 'night',                // the preset to start from (data/presets.js id)
+    dials: [ { control: 'shutter-dial', v: '1', note: 'optional, beside the value', why: '…' } ],
+    menu: [ { id: 'self-timer', v: '2 SEC', why: '…' } ],   // only what differs from the preset, or must be checked
+    menuNote: 'Shown when menu is empty.',
+    steps: [ { text: '…', from: 'fujifilm' } ],             // from: only when a Fujifilm page in sources says it
+    tips: ['…'], saved: 'Which files the camera saves.', after: 'What to set back afterwards.',
+    sources: [ { label: '…', url: 'https://…' } ]
+  } ]
+}
+```
+
+- A bank doesn't store the dials, so every shot lists all of them. The menu rows are only the changes, and the page
+  puts them in the camera's menu order whatever their order in the file.
+- Ticks are keyed by shot and setting (`x:<shot>:<control or menu>:<id>`), so rows can move freely.
+- `base` must be a preset that exists. If a preset is removed or its bank changes, check the shots that name it: their
+  text mentions the bank (C1, C4) and its settings.
+- Each demo in `app/creative.js` builds itself from a small set of controls (chips, a slider, the camera's buttons). Its
+  captions say what the picture shows at that setting, so check them against the picture when either changes.
+- `tools/check-data.js` checks all of this except the wording.

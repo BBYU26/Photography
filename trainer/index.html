@@ -191,6 +191,47 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 .lessons nav button[aria-current=true]{background:var(--accent);color:#fff}
 .lessons nav button .n{display:inline-block;width:2em;color:inherit;opacity:.7}
 .note{color:var(--muted);font-size:15px}
+/* Creative tab: a tile per shot, then a page per shot with its demo, the settings to copy and the steps. */
+.shots{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.shots .tile{text-decoration:none;overflow:hidden;padding-top:0}
+.shots .tile:hover{border-color:var(--accent)}
+.shots canvas{display:block;width:calc(100% + 32px);margin:0 -16px 12px;aspect-ratio:3/2;background:#0b0b10}
+#creative-host h3:not(.tile h3){font-size:26px;margin:28px 0 6px}
+#creative-host h4{font-size:19px;margin:12px 0 8px}
+#creative-host a.chip{text-decoration:none;display:inline-flex;align-items:center}
+.demo{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.demo-pic canvas{display:block;width:100%;aspect-ratio:3/2;background:#0b0b10}
+.demo-pic canvas.grab{cursor:grab;touch-action:none}
+.demo-pic canvas.grab:active{cursor:grabbing}
+.demo-pic canvas:focus-visible{outline-offset:-3px}
+/* In one column (below) the caption gets room for its longest text, so the controls under it don't move while
+   a slider is dragged. */
+.demo-say{margin:0;padding:12px 16px}
+.demo-ctl{padding:16px;display:flex;flex-direction:column;gap:14px}
+.demo-ctl p{margin:0}
+.demo-ctl [hidden]{display:none}
+.demo .row{display:flex;flex-wrap:wrap;gap:6px}
+.demo-sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.demo-sl input{order:1;grid-column:1/-1;width:100%;height:36px;margin:0;accent-color:var(--accent);cursor:pointer;touch-action:none}
+.demo-sl output{font:700 18px "Barlow Semi Condensed",sans-serif}
+/* The camera's own buttons in the double exposure demo: only the ones that do something now are lit. */
+.cam-btn{background:#34343a;color:#f0f0ee;border:0;border-radius:8px;min-height:44px;padding:8px 14px;font-weight:700;font-size:15px}
+.cam-btn:hover{background:#46464e}
+.cam-btn.main{background:var(--accent)}
+.demo button:disabled{opacity:.35;cursor:default}
+.twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:0 32px}
+.sets{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sets li{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.sets label{display:flex;gap:12px;flex:1;cursor:pointer}
+.sets label input{flex:none;margin:2px 0 0}
+.sets b{font:700 21px/1.2 "Barlow Semi Condensed",sans-serif}
+.sets .set-name{display:block;font:600 16px/1.3 "Barlow Semi Condensed",sans-serif;color:var(--muted)}
+.sets .set-name small{display:block;font:400 14px/1.4 Barlow,sans-serif}
+.sets .set-why{display:block;color:var(--muted);font-size:15px;line-height:1.4;margin-top:2px}
+.sets .chip{flex:none}
+.take{padding-left:26px;max-width:75ch;margin:0}
+.take li{margin:10px 0;font-size:18px}
+@media(max-width:899px){.demo{grid-template-columns:minmax(0,1fr)}.demo-say{min-height:9.4em}.demo-ctl{padding-top:0}}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:24px;text-align:center;background:var(--panel)}
 .btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:700}
 .btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
@@ -223,7 +264,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <header>
   <h1>X-T5 <b>trainer</b></h1>
   <nav id="tabs" aria-label="Views">
-    <a href="#camera">Camera</a><a href="#lab">Effects lab</a><a href="#presets">Presets</a><a href="#lessons">Lessons</a><a href="#kit">Kit</a><a href="#care">Care</a><a href="#photos">My photos</a>
+    <a href="#camera">Camera</a><a href="#lab">Effects lab</a><a href="#presets">Presets</a><a href="#creative">Creative</a><a href="#lessons">Lessons</a><a href="#kit">Kit</a><a href="#care">Care</a><a href="#photos">My photos</a>
   </nav>
   <div class="official" role="group" aria-label="Official Fujifilm guides (open in a new tab)">
     <a href="https://fujifilm-dsc.com/en/manual/x-t5/index.html" target="_blank" rel="noopener" title="The X-T5 owner's manual">Manual ↗</a><a href="https://www.fujifilm-x.com/en-gb/learning-centre/quick-start-guide-fujifilm-x-t5/" target="_blank" rel="noopener" title="Fujifilm's quick start guide for the X-T5">Quick start ↗</a>
@@ -266,6 +307,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
   </section>
 
   <section id="v-presets" class="view"><div class="band" id="presets-host"></div></section>
+  <section id="v-creative" class="view"><div class="band" id="creative-host"></div></section>
   <section id="v-lessons" class="view"><div class="band" id="lessons-host"></div></section>
   <section id="v-kit" class="view"><div class="band" id="kit-host"></div></section>
   <section id="v-care" class="view"><div class="band" id="care-host"></div></section>
@@ -282,6 +324,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <script src="data/presets.js"></script>
 <script src="data/kit.js"></script>
 <script src="data/care.js"></script>
+<script src="data/creative.js"></script>
 <script src="app/exposure.js"></script>
 <script src="app/exif.js"></script>
 <script src="app/model.js"></script>
@@ -294,6 +337,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 <script src="app/scenes/portrait.js"></script>
 <script src="app/scenes/closeup.js"></script>
 <script src="app/scenes/events.js"></script>
+<script src="app/creative.js"></script>
 <script src="app/screen.js"></script>
 <script src="app/main.js"></script>
 </body>
