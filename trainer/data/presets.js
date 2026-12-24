@@ -2,6 +2,7 @@ window.XT5 = window.XT5 || {};
 // Genre presets: starting points (advice), one per custom-settings bank C1–C7.
 // dials: physical controls (not stored in banks). menu: settings to save in the bank;
 // rows with once: true are set-up items you set once (they are not part of a bank).
+// A row's note is a few words shown under the setting's name, where a phone shows it without scrolling sideways.
 // Option names follow the menu data; combined values (e.g. "SUBJECT DETECTION ON: BIRD") name the sub-choice.
 // Every preset gives a value for every bank setting that any preset lists, and every dial set lists the same
 // dials: a bank saves whatever the camera is set to, so a setting left out would carry over from the last bank.
@@ -52,7 +53,10 @@ XT5.presets = [
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, turn the lens\'s OIS switch off, which overrides this.' },
       { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to share, and a RAW that lets you recover a bright sky or dark ground later.' },
       { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
-      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' },
+      { id: 'af-point-display', v: 'ON', why: 'Only matters in ZONE and WIDE/TRACKING, so it changes nothing with SINGLE POINT. The same value as in the other banks.' },
+      { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
+      { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way, which a still scene doesn\'t need. It only works with ELECTRONIC SHUTTER on the CH position.' }
     ],
     tips: ['Golden hour (the hour after sunrise and before sunset) gives the warmest light.', 'For buildings keep the camera level so vertical lines stay vertical; step back and zoom in rather than tilting up.', 'At dusk use a tripod and the 2-second self-timer, and take the UV filter off if there are bright lights in the frame.']
   },
@@ -89,7 +93,7 @@ XT5.presets = [
       { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'The fastest rate with the mechanical shutter, for the CH position.' },
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'The rate for the CL position: enough for animals without filling the card.' },
       { id: 'film-simulation', v: 'PROVIA/STANDARD', why: 'True-to-life fur and feather colour.' },
-      { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'The electronic shutter can bend fast-moving wings and legs. Use ELECTRONIC SHUTTER only for skittish animals that startle at the sound.' },
+      { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'The electronic shutter can bend fast-moving wings and legs. Use ELECTRONIC SHUTTER only for skittish animals that startle at the sound, or for PRE-SHOT.' },
       { id: 'pre-af', v: 'OFF', why: 'Saves battery; you will be half-pressing anyway.' },
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steadier viewfinder at 135 mm makes it easier to follow the subject.' },
       { id: 'white-balance', v: 'AUTO', why: 'True colour as the light changes through the day.' },
@@ -100,7 +104,7 @@ XT5.presets = [
       { id: 'smooth-skin-effect', v: 'OFF', why: 'Only for portraits.' },
       { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing, for the high ISOs that fast shutter speeds need.' },
       { id: 'long-exposure-nr', v: 'OFF', why: 'Not needed at fast shutter speeds.' },
-      { id: 'photometry', v: 'MULTI', why: 'Reads the whole frame; correct for a bright sky with the exposure compensation dial.' },
+      { id: 'photometry', v: 'MULTI', note: 'no effect here: just tick it', why: 'It has no effect while subject detection is on, so there is nothing to set. Correct for a bright sky with the exposure compensation dial.' },
       { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
       { id: 'face-eye-detection-setting', v: 'OFF', why: 'Subject detection is on instead: turning one on turns the other off.' },
       { id: 'af-mf', v: 'OFF', why: 'Keeps your hand off the focus ring while tracking.' },
@@ -109,9 +113,12 @@ XT5.presets = [
       { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
       { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to share, and a RAW you can crop and brighten later. The cost is a shorter burst: Fujifilm lists 21 frames at 15 fps (about a second and a half), against 119 with JPEG alone. Press in short bursts, or set FINE for a day of birds in flight.' },
       { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
-      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' },
+      { id: 'af-point-display', v: 'ON', why: 'In WIDE/TRACKING and ZONE it also shows the focus points that aren\'t in use, so you can line your subject up with them. The ones in use are green. If the extra points get in the way of a small bird, set it to OFF.' },
+      { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
+      { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way. It needs ELECTRONIC SHUTTER, which can bend fast wings and legs, so it is off here. For a still animal or a perched bird, the last tip in this preset says how to use it.' }
     ],
-    tips: ['Pick a bird up in the viewfinder early and follow it before you press; shoot short bursts as it turns towards you.', 'For animals, get down to their eye level and focus on the eye.', 'Keep AFON or the half-pressed shutter held to keep tracking.', '135 mm is short for small birds: crop afterwards, and note how often you wish you had more reach (the My photos tab counts this).']
+    tips: ['Pick a bird up in the viewfinder early and follow it before you press; shoot short bursts as it turns towards you.', 'For animals, get down to their eye level and focus on the eye.', 'Keep AFON or the half-pressed shutter held to keep tracking.', '135 mm is short for small birds: crop afterwards, and note how often you wish you had more reach (the My photos tab counts this).', 'Optional, for an animal sitting still or a bird about to take off: PRE-SHOT also saves frames from just before you press all the way. In SHOOTING SETTING, set SHUTTER TYPE to ELECTRONIC SHUTTER and PRE-SHOT to ON, then turn the drive dial to CH. Hold the half-press while you wait, and press all the way when it moves. Bursts run at 13 fps instead of 15, and fast wings can look bent. Afterwards set PRE-SHOT to OFF and SHUTTER TYPE to MECHANICAL SHUTTER, and for animals turn the drive dial back to CL.']
   },
   {
     id: 'night', name: 'Night and low light', bank: 'C4', scene: 'nightcity',
@@ -169,7 +176,10 @@ XT5.presets = [
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, the lens\'s OIS switch (OFF) overrides this.' },
       { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to share, and a RAW that lets you lift dark shadows or change the colour of street lights later.' },
       { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
-      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' },
+      { id: 'af-point-display', v: 'ON', why: 'Only matters in ZONE and WIDE/TRACKING, so it changes nothing with SINGLE POINT. The same value as in the other banks.' },
+      { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
+      { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way. It only works with ELECTRONIC SHUTTER on the CH position, and this bank uses neither.' }
     ],
     tips: ['Blue hour, the 20–40 minutes after sunset, gives a deep blue sky instead of black.', 'Take the UV filter off when street lights or a bright moon are in the frame: it causes ghost reflections (see the Kit tab).', 'Hand-held at 18 mm with stabilisation you can often get sharp shots at 1/8 s or slower: brace against a wall and press gently.', 'Your Pixel\'s Night Sight merged many frames into one. The X-T5 records a single exposure, so a tripod (or a steady surface) does that job instead.', 'The hand-held dials also suit dim interiors such as museums. Turn the exposure compensation dial to 0 there, because the room shouldn\'t look like night, and set AF ILLUMINATOR to OFF around people.']
   },
@@ -200,7 +210,7 @@ XT5.presets = [
       { id: 'grain-effect', v: 'OFF', why: 'Keeps skin clean and smooth.' },
       { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing.' },
       { id: 'long-exposure-nr', v: 'OFF', why: 'Not needed at portrait shutter speeds.' },
-      { id: 'photometry', v: 'MULTI', why: 'With face detection on, the camera sets the exposure for the face.' },
+      { id: 'photometry', v: 'MULTI', note: 'no effect here: just tick it', why: 'It has no effect while face detection is on, so there is nothing to set (the camera may show a face icon here instead). When it finds a face, it usually sets the exposure for that face.' },
       { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'Reliable under any lighting. Switch to ELECTRONIC SHUTTER when you need to be silent.' },
       { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
       { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
@@ -215,7 +225,10 @@ XT5.presets = [
       { id: 'is-mode', v: 'CONTINUOUS', why: 'Steady framing at 135 mm.' },
       { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG with the soft skin look, ready to share, and a RAW without the smoothing if you want to adjust skin tones later.' },
       { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
-      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' },
+      { id: 'af-point-display', v: 'ON', why: 'Only matters in ZONE and WIDE/TRACKING, so it changes nothing with SINGLE POINT. The same value as in the other banks.' },
+      { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
+      { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way. It only works with ELECTRONIC SHUTTER on the CH position, and this bank uses neither.' }
     ],
     tips: ['Put distance between the person and the background: the further away the background, the softer it gets.', 'Open shade or a bright overcast day gives the softest light on faces.', 'Focus on the eye nearest to you.']
   },
@@ -245,7 +258,7 @@ XT5.presets = [
       { id: 'smooth-skin-effect', v: 'OFF', why: 'Only for portraits.' },
       { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing.' },
       { id: 'long-exposure-nr', v: 'OFF', why: 'Not needed at street shutter speeds.' },
-      { id: 'photometry', v: 'MULTI', why: 'Reads the whole scene; fine for most streets.' },
+      { id: 'photometry', v: 'MULTI', note: 'no effect here: just tick it', why: 'It has no effect while face detection is on, so there is nothing to set: the camera shows a face icon here instead. When it finds a face, it usually sets the exposure for that face. If you turn face detection off, use MULTI: it reads the whole scene.' },
       { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'Reliable under any light. In quiet places switch to ELECTRONIC SHUTTER (see the tips below).' },
       { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
       { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
@@ -260,7 +273,10 @@ XT5.presets = [
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view while you frame.' },
       { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG with the CLASSIC CHROME look, ready to share, and a RAW if you want a different look later.' },
       { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
-      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' },
+      { id: 'af-point-display', v: 'ON', why: 'In WIDE/TRACKING and ZONE it also shows the focus points that aren\'t in use, so you can line your subject up with them. The ones in use are green. If the extra points distract you, set it to OFF.' },
+      { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
+      { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way. It only works with ELECTRONIC SHUTTER on the CH position, and this bank uses neither.' }
     ],
     tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.', 'After dark, switch to Night and low light (C4) and turn the dials to its hand-held settings: f/8 lets in too little light for a dark street. For people walking, set SELF-TIMER to OFF and raise MIN. SHUTTER SPEED (in ISO AUTO SETTING, AUTO3) from 1/30 to 1/125.', 'To follow someone, put the focus frame on them, half-press and keep holding. Letting go stops the tracking. If the camera keeps choosing a different face, set FACE/EYE DETECTION SETTING to OFF. If tracking keeps losing your subject, set AF MODE to SINGLE POINT.']
   },
@@ -306,7 +322,10 @@ XT5.presets = [
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm while you fine-tune focus.' },
       { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to share, and a RAW to tone down a petal whose colour came out too strong.' },
       { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
-      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' },
+      { id: 'af-point-display', v: 'ON', why: 'Only matters in ZONE and WIDE/TRACKING, so it changes nothing with SINGLE POINT. The same value as in the other banks.' },
+      { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
+      { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way. It only works with ELECTRONIC SHUTTER on the CH position, and this bank uses neither.' }
     ],
     tips: ['Overcast light or shade is kinder to flowers than harsh sun.', 'Move your feet, not the zoom: at 135 mm get as close as the camera will still focus.', 'On a still day, use a tripod and the 2-second self-timer.']
   },
@@ -340,7 +359,7 @@ XT5.presets = [
       { id: 'smooth-skin-effect', v: 'OFF', why: 'Faces are small in the frame; leave it off.' },
       { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing, for the high ISOs of dim halls.' },
       { id: 'long-exposure-nr', v: 'OFF', why: 'It has no effect with the electronic shutter anyway.' },
-      { id: 'photometry', v: 'MULTI', why: 'With face detection on, the camera sets the exposure for the speaker\'s face.' },
+      { id: 'photometry', v: 'MULTI', note: 'no effect here: just tick it', why: 'It has no effect while face detection is on, so there is nothing to set (the camera may show a face icon here instead). When it finds the speaker\'s face, it usually sets the exposure for that face.' },
       { id: 'af-mode', v: 'WIDE/TRACKING', why: 'With the focus lever on C this is tracking: the focus frame follows the speaker around the stage. With the lever on S it is WIDE: the camera picks the subject and doesn\'t follow it.' },
       { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
       { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'Tunes the tracking. SET 1 is the all-round choice; if the focus jumps to heads passing in front, try SET 2.' },
@@ -353,7 +372,10 @@ XT5.presets = [
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm.' },
       { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to send the same day, and a RAW to correct faces that stage lights turned orange.' },
       { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
-      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' },
+      { id: 'af-point-display', v: 'ON', why: 'In WIDE/TRACKING and ZONE it also shows the focus points that aren\'t in use, so you can line your subject up with them. The ones in use are green. If the extra points distract you, set it to OFF.' },
+      { id: 'wrap-focus-point', v: 'DISABLE', why: 'The focus frame stops at the edge of the screen instead of jumping to the other side.' },
+      { id: 'pre-shot', v: 'OFF', why: 'Saves frames from just before you press all the way. It only works on the CH position, and this bank uses CL.' }
     ],
     tips: ['If you see banding, set the shutter speed to 1/100 or 1/50 (where the mains is 50 Hz) or use FLICKERLESS S.S. SETTING to match the lights.', 'Work from the side aisles and the back; 135 mm reaches the stage from there.', 'Check with the organisers before the event what is allowed.', 'Autofocus is slower in a dim hall. If tracking keeps hunting or losing the speaker, set AF MODE to SINGLE POINT and turn the focus lever to S.']
   }
@@ -382,7 +404,7 @@ XT5.presetSwitch = {
 };
 
 XT5.presetNotes = [
-  'Set the menu settings of one preset on the camera (the trainer\'s checklist helps). The list is in the same order as the camera\'s menus, so you can work down both together. Set every row, even ones that look unchanged: a bank saves whatever the camera is set to, so a setting you skip keeps the value from the last bank you made. Every preset lists the same settings for that reason.',
+  'Set the menu settings of one preset on the camera (the trainer\'s checklist helps). The list is in the same order as the camera\'s menus, so you can work down both together. Set every row, even ones that look unchanged: a bank saves whatever the camera is set to, so a setting you skip keeps the value from the last bank you made. Every preset lists the same settings for that reason. The one exception is PHOTOMETRY in C1, C2, C5 and C7: it has no effect while face or subject detection is on, so just tick it there.',
   'Go to IMAGE QUALITY SETTING › EDIT/SAVE CUSTOM SETTING, choose CREATE NEW for the bank (C1 to C7) and confirm. The camera saves its current settings there.',
   'Rename the bank with EDIT CUSTOM NAME so it shows "STREET" and not "CUSTOM 1".',
   'Recall a bank from the first tile of the Q menu, or from IMAGE QUALITY SETTING › SELECT CUSTOM SETTING.',

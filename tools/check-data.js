@@ -151,6 +151,11 @@ X.presets.forEach(p => {
   [p.dials].concat(p.altDials ? [p.altDials.dials] : []).forEach(list => DIALS_EVERYWHERE.forEach(c => {
     if (!list.some(d => d.control === c)) err(`preset ${p.id}: a dial set has no row for ${c}`);
   }));
+  // PHOTOMETRY only takes effect with face and subject detection both off (Fujifilm's metering page), so its row
+  // says so exactly when one of them is on.
+  const ph = p.menu.find(m => m.id === 'photometry');
+  const detects = p.menu.some(m => /^(face-eye|subject)-detection-setting$/.test(m.id) && !m.v.startsWith('OFF'));
+  if (ph && detects !== !!ph.note) err(`preset ${p.id}: the photometry row ${detects ? 'needs a note, because it has no effect with face or subject detection on' : 'has a note, but face and subject detection are both off'}`);
 });
 // The "swap two banks" guide: two banks that have presets, and buttons that exist.
 if (X.presetSwitch) {
