@@ -49,7 +49,10 @@ XT5.presets = [
       { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'Only used on the CL position. The same rate as in the other banks.' },
       { id: 'self-timer', v: 'OFF', why: 'Set 2 SEC for tripod shots at dusk, then back to OFF.' },
-      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, turn the lens\'s OIS switch off, which overrides this.' }
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, turn the lens\'s OIS switch off, which overrides this.' },
+      { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to share, and a RAW that lets you recover a bright sky or dark ground later.' },
+      { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
     ],
     tips: ['Golden hour (the hour after sunrise and before sunset) gives the warmest light.', 'For buildings keep the camera level so vertical lines stay vertical; step back and zoom in rather than tilting up.', 'At dusk use a tripod and the 2-second self-timer, and take the UV filter off if there are bright lights in the frame.']
   },
@@ -103,7 +106,10 @@ XT5.presets = [
       { id: 'af-mf', v: 'OFF', why: 'Keeps your hand off the focus ring while tracking.' },
       { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
       { id: 'af-illuminator', v: 'OFF', why: 'The lamp is for subjects close by, and it can startle animals (advice).' },
-      { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' }
+      { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
+      { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to share, and a RAW you can crop and brighten later. The cost is a shorter burst: Fujifilm lists 21 frames at 15 fps (about a second and a half), against 119 with JPEG alone. Press in short bursts, or set FINE for a day of birds in flight.' },
+      { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
     ],
     tips: ['Pick a bird up in the viewfinder early and follow it before you press; shoot short bursts as it turns towards you.', 'For animals, get down to their eye level and focus on the eye.', 'Keep AFON or the half-pressed shutter held to keep tracking.', '135 mm is short for small birds: crop afterwards, and note how often you wish you had more reach (the My photos tab counts this).']
   },
@@ -160,7 +166,10 @@ XT5.presets = [
       { id: 'af-mf', v: 'OFF', why: 'If autofocus gives up, switch the focus lever to M instead.' },
       { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'Only used on the CL position. The same rate as in the other banks.' },
-      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, the lens\'s OIS switch (OFF) overrides this.' }
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view hand-held. On a tripod, the lens\'s OIS switch (OFF) overrides this.' },
+      { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to share, and a RAW that lets you lift dark shadows or change the colour of street lights later.' },
+      { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
     ],
     tips: ['Blue hour, the 20–40 minutes after sunset, gives a deep blue sky instead of black.', 'Take the UV filter off when street lights or a bright moon are in the frame: it causes ghost reflections (see the Kit tab).', 'Hand-held at 18 mm with stabilisation you can often get sharp shots at 1/8 s or slower: brace against a wall and press gently.', 'Your Pixel\'s Night Sight merged many frames into one. The X-T5 records a single exposure, so a tripod (or a steady surface) does that job instead.', 'The hand-held dials also suit dim interiors such as museums. Turn the exposure compensation dial to 0 there, because the room shouldn\'t look like night, and set AF ILLUMINATOR to OFF around people.']
   },
@@ -203,7 +212,10 @@ XT5.presets = [
       { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'For the CL position, when they are laughing or moving.' },
       { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
-      { id: 'is-mode', v: 'CONTINUOUS', why: 'Steady framing at 135 mm.' }
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'Steady framing at 135 mm.' },
+      { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG with the soft skin look, ready to share, and a RAW without the smoothing if you want to adjust skin tones later.' },
+      { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
     ],
     tips: ['Put distance between the person and the background: the further away the background, the softer it gets.', 'Open shade or a bright overcast day gives the softest light on faces.', 'Focus on the eye nearest to you.']
   },
@@ -245,7 +257,10 @@ XT5.presets = [
       { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'For the CL position, when a moment is unfolding.' },
       { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
-      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view while you frame.' }
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view while you frame.' },
+      { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG with the CLASSIC CHROME look, ready to share, and a RAW if you want a different look later.' },
+      { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
     ],
     tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.', 'After dark, switch to Night and low light (C4) and turn the dials to its hand-held settings: f/8 lets in too little light for a dark street. For people walking, set SELF-TIMER to OFF and raise MIN. SHUTTER SPEED (in ISO AUTO SETTING, AUTO3) from 1/30 to 1/125.', 'To follow someone, put the focus frame on them, half-press and keep holding. Letting go stops the tracking. If the camera keeps choosing a different face, set FACE/EYE DETECTION SETTING to OFF. If tracking keeps losing your subject, set AF MODE to SINGLE POINT.']
   },
@@ -288,7 +303,10 @@ XT5.presets = [
       { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position. The same rate as in the other banks.' },
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'Only used on the CL position. The same rate as in the other banks.' },
       { id: 'self-timer', v: 'OFF', why: 'Set 2 SEC on a tripod (see the tips below), then back to OFF.' },
-      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm while you fine-tune focus.' }
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm while you fine-tune focus.' },
+      { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to share, and a RAW to tone down a petal whose colour came out too strong.' },
+      { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
     ],
     tips: ['Overcast light or shade is kinder to flowers than harsh sun.', 'Move your feet, not the zoom: at 135 mm get as close as the camera will still focus.', 'On a still day, use a tripod and the 2-second self-timer.']
   },
@@ -332,7 +350,10 @@ XT5.presets = [
       { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'Only used on the CH position, which this bank doesn\'t use.' },
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'The CL position you use here: a few frames for each gesture.' },
       { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
-      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm.' }
+      { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm.' },
+      { id: 'image-quality', v: 'FINE+RAW', why: 'Two files per shot: a JPEG to send the same day, and a RAW to correct faces that stage lights turned orange.' },
+      { id: 'raw-recording', v: 'LOSSLESS COMPRESSED', why: 'The same quality as UNCOMPRESSED in smaller files.' },
+      { id: 'select-jpeg-heif', v: 'JPEG', why: 'The picture saved beside the RAW. JPEG opens on everything; HEIF doesn\'t.' }
     ],
     tips: ['If you see banding, set the shutter speed to 1/100 or 1/50 (where the mains is 50 Hz) or use FLICKERLESS S.S. SETTING to match the lights.', 'Work from the side aisles and the back; 135 mm reaches the stage from there.', 'Check with the organisers before the event what is allowed.', 'Autofocus is slower in a dim hall. If tracking keeps hunting or losing the speaker, set AF MODE to SINGLE POINT and turn the focus lever to S.']
   }
