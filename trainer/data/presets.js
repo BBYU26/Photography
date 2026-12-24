@@ -338,12 +338,33 @@ XT5.presets = [
   }
 ];
 
+// Swapping two banks from the function buttons. The page works out which dials to turn from the two presets'
+// own dial rows (the first dial set of each), so they aren't listed here.
+XT5.presetSwitch = {
+  banks: ['C1', 'C2'],
+  title: 'Swap Street (C1) and Wildlife (C2) with one button',
+  intro: 'The X-T5 has a button job that jumps to C1 and back again, but it has none for C2. So load C2 first: each press of Fn1 should then swap Wildlife for Street, or Street for Wildlife (step 6 is a quick test). Fn2 is there to pick any other bank.',
+  buttons: [
+    { control: 'fn1', v: 'RECALL CUSTOM 1 SETTING', why: 'One press for Street, one more to go back. It is right by the shutter button, so your finger is already there. It replaces FACE DETECTION ON/OFF, which each preset sets for itself.' },
+    { control: 'fn2', v: 'SELECT CUSTOM SETTING', why: 'For loading C2 at the start, and for C3 to C7. It replaces DRIVE SETTING, which stays in the SHOOTING SETTING menu.' }
+  ],
+  steps: [
+    'Save Street in C1 and Wildlife in C2 first, as described further down this page.',
+    'Hold DISP/BACK until the list of buttons appears. BUTTON/DIAL SETTING › FUNCTION (Fn) SETTING opens the same list.',
+    'Choose Fn1 and press MENU/OK, then choose RECALL CUSTOM 1 SETTING and press MENU/OK. Do the same for Fn2 with SELECT CUSTOM SETTING.',
+    'Load C2 with Fn2, or from the first tile of the Q menu. Do this at the start of each outing, because Fn1 goes back to whatever was loaded before it.',
+    'Press Fn1 for Street. Press it again for Wildlife.',
+    'Try it at home first: load C2, press Fn1 twice and check that Wildlife is back. The manual says the second press restores the settings you had before, but it doesn\'t mention C2 by name.'
+  ],
+  dialsNote: 'The buttons change the menu settings only. These dials and switches differ between the two presets, so turn them as you swap. Do the shutter speed dial first: left on A, a flying bird will probably blur, and left on 2000, a dim street comes out dark or grainy. Then do the rest, and don\'t forget exposure compensation: left on +⅔, every street photo comes out too bright. For animals on the ground, use that set of dials from the Wildlife preset instead.',
+  manual: 'shortcuts/function_buttons/'
+};
+
 XT5.presetNotes = [
   'Set the menu settings of one preset on the camera (the trainer\'s checklist helps). The list is in the same order as the camera\'s menus, so you can work down both together. Set every row, even ones that look unchanged: a bank saves whatever the camera is set to, so a setting you skip keeps the value from the last bank you made. Every preset lists the same settings for that reason.',
   'Go to IMAGE QUALITY SETTING › EDIT/SAVE CUSTOM SETTING, choose CREATE NEW for the bank (C1 to C7) and confirm. The camera saves its current settings there.',
   'Rename the bank with EDIT CUSTOM NAME so it shows "STREET" and not "CUSTOM 1".',
   'Recall a bank from the first tile of the Q menu, or from IMAGE QUALITY SETTING › SELECT CUSTOM SETTING.',
-  'For a fast switch (say from street to birds), give SELECT CUSTOM SETTING to a function button in BUTTON/DIAL SETTING › FUNCTION (Fn) SETTING (advice). Remember to turn the dials too: a bank changes the menus, not the dials.',
   'Consider AUTO UPDATE CUSTOM SETTING › DISABLE (advice): then a setting you change in the field doesn\'t silently overwrite the saved bank.',
   'Banks hold menu settings, not the dials. Turn the dials to match each time; the dial rows in each preset list them.',
   'Check the bank\'s EDIT/CHECK list on the camera to see exactly which settings a bank holds. Look for AF MODE in particular: Fujifilm\'s manual doesn\'t say whether a bank saves it. If it isn\'t in the list, set it by hand from the Q menu when you change banks: WIDE/TRACKING for C1, C2 and C7, SINGLE POINT for the rest.'

@@ -152,6 +152,12 @@ X.presets.forEach(p => {
     if (!list.some(d => d.control === c)) err(`preset ${p.id}: a dial set has no row for ${c}`);
   }));
 });
+// The "swap two banks" guide: two banks that have presets, and buttons that exist.
+if (X.presetSwitch) {
+  const s = X.presetSwitch;
+  if (s.banks.length !== 2 || s.banks.some(b => !banks.includes(b))) err(`presetSwitch: banks must be two banks that have a preset, not ${s.banks.join(', ')}`);
+  s.buttons.forEach(b => { if (!controls.has(b.control)) err(`presetSwitch: unknown control ${b.control}`); });
+}
 
 // Lab scenes: unique ids, sensible layers and targets, and every preset points at a real scene.
 sceneFileErrors.forEach(m => err(`scene file ${m}`));

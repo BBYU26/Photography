@@ -147,6 +147,14 @@ The order of the menu rows in the file doesn't show. The page groups them by men
 SETTING, SHOOTING SETTING, then the wrench's folders) and sorts each group by the item order in the menu files, which
 is the camera's. A row must therefore be a setting in the photo menu; `tools/check-data.js` checks this.
 
+`XT5.presetNotes` in the same file is the numbered list "Saving them on the camera", one string per step.
+
+`XT5.presetSwitch` is the guide to swapping two banks from the function buttons. `banks` names the two banks, `buttons`
+has one row per button (`control`, the job `v` exactly as the camera names it, and `why`), and `steps` is a numbered
+list. `title` and `intro` open the guide, `dialsNote` introduces the table of dials, and `manual` is the page's path under
+https://fujifilm-dsc.com/en/manual/x-t5/. The table of dials to turn isn't in the file: the page builds it from the rows whose values differ between the
+two presets' first dial sets, so it stays right when a preset changes.
+
 ## `data/care.js`: `XT5.care`
 
 The Care tab. `#care/<section id>` opens it at that section, and a lesson step can link there with `show: 'care:<section id>'`.

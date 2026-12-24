@@ -717,6 +717,24 @@
 
   // ---------- presets ----------
   function presetName(id) { const p = (X.presets || []).find(q => q.id === id); return p ? p.name : 'Preset'; }
+  // How to swap two banks from the function buttons, with the dials that differ between their two presets.
+  function switchSection(P) {
+    const s = X.presetSwitch; if (!s) return '';
+    const [a, b] = s.banks.map(k => P.find(p => p.bank === k));
+    const name = id => (CONTROLS[id] || { name: id }).name, where = id => (CONTROLS[id] || {}).where || '';
+    const show = id => `<button class="chip small" data-show="control:${esc(id)}">Show</button>`;
+    const head = p => `${esc(p.name)} (${esc(p.bank)})${p.dialsTitle ? `<small>${esc(p.dialsTitle)}</small>` : ''}`;
+    const turn = a.dials.map(d => [d, b.dials.find(e => e.control === d.control)]).filter(([d, e]) => e && e.v !== d.v);
+    return `<h3 id="preset-switch" style="margin-top:28px">${esc(s.title)} <span class="note">advice, using button jobs from the manual</span></h3>
+      <p>${esc(s.intro)}</p>
+      <div class="scroll"><table class="jobs"><thead><tr><th>Button</th><th>Give it this job</th><th>Why</th><th></th></tr></thead><tbody>
+      ${s.buttons.map(r => `<tr><td>${esc(name(r.control))}<small>${esc(where(r.control))}</small></td><td class="v">${esc(r.v)}</td><td>${esc(r.why)}</td><td>${show(r.control)}</td></tr>`).join('')}</tbody></table></div>
+      <ol>${s.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+      <p>${esc(s.dialsNote)}</p>
+      <div class="scroll"><table class="cmp"><thead><tr><th>Turn this</th><th>${head(a)}</th><th>${head(b)}</th><th></th></tr></thead><tbody>
+      ${turn.map(([d, e]) => `<tr><td>${esc(name(d.control))}</td><td class="v">${esc(d.v)}</td><td class="v">${esc(e.v)}</td><td>${show(d.control)}</td></tr>`).join('')}</tbody></table></div>
+      <p><a href="${esc(MANUAL + s.manual)}" target="_blank" rel="noopener">Official manual page ↗</a></p>`;
+  }
   function renderPresets(openId) {
     const P = (X.presets || []).slice().sort((a, b) => a.bank.localeCompare(b.bank)), host = $('#presets-host');
     const p = P.find(q => q.id === openId);
@@ -724,8 +742,10 @@
       host.innerHTML = `<h2>Presets for what you shoot</h2>
         <p class="lead">Each preset is a starting point for one kind of photography. Pick one to see every setting with the reason for it, apply it to the trainer to look through the menus, and tick each setting off as you copy it to your camera. The menu settings can be saved in one of the camera's seven custom-settings banks (C1–C7); the dials and switches stay physical, so the dial rows are things you turn each time.</p>
         <div class="grid">${P.map(q => `<button class="tile" data-p="${esc(q.id)}"><span class="k">${esc(q.bank)}</span><h3>${esc(q.name)}</h3><p>${esc(q.summary)}</p><p class="note">${ticks(q)} of ${q.dials.length + (q.altDials ? q.altDials.dials.length : 0) + q.menu.length} copied to the camera</p></button>`).join('')}</div>
+        ${switchSection(P)}
         ${X.presetNotes ? `<h3 style="margin-top:28px">Saving them on the camera</h3><ol>${X.presetNotes.map(n => `<li>${esc(n)}</li>`).join('')}</ol>` : ''}`;
       host.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { location.hash = 'presets'; renderPresets(b.dataset.p); window.scrollTo(0, 0); }));
+      host.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => showFromLink(b.dataset.show)));
       return;
     }
     const row = (kind, id, label, where, v, why, i) => {
@@ -746,6 +766,7 @@
       <p class="lead">${esc(p.summary)}</p>
       <p><button class="btn" id="papply">${appliedPreset === p.id ? 'Applied to the trainer' : 'Apply to the trainer'}${p.altDials ? ` (${esc(p.dialsTitle || 'first dial set')})` : ''}</button>
       ${p.altDials ? `<button class="btn ghost" id="papply2">Apply with the “${esc(p.altDials.title)}” dials</button>` : ''}
+      ${X.presetSwitch && X.presetSwitch.banks.includes(p.bank) ? `<button class="btn ghost" id="pswitch">Swap ${esc(X.presetSwitch.banks.join(' and '))} with one button</button>` : ''}
       <button class="btn ghost" id="pclear">Clear ticks</button></p>
       ${[[p.dials, p.dialsTitle, 'control'], ...(p.altDials ? [[p.altDials.dials, p.altDials.title, 'control2']] : [])].map(([list, title, kind]) => `
       <h3 style="margin-top:22px">Dials and switches${title ? `: ${esc(title)}` : ''} <span class="note">turn these each time; banks don't store them</span></h3>
@@ -760,6 +781,7 @@
     $('#pback').addEventListener('click', () => renderPresets());
     $('#papply').addEventListener('click', () => { applyPreset(p); renderPresets(p.id); });
     if ($('#papply2')) $('#papply2').addEventListener('click', () => { applyPreset(p, true); renderPresets(p.id); });
+    if ($('#pswitch')) $('#pswitch').addEventListener('click', () => { renderPresets(); $('#preset-switch').scrollIntoView(); });
     $('#pclear').addEventListener('click', () => { Object.keys(progress).filter(k => k.startsWith(`p:${p.id}:`)).forEach(k => delete progress[k]); save(); renderPresets(p.id); });
     host.querySelectorAll('[data-tick]').forEach(c => c.addEventListener('change', () => { progress[c.dataset.tick] = c.checked; save(); }));
     host.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => showFromLink(b.dataset.show)));
