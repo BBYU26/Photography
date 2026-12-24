@@ -154,7 +154,7 @@ window.XT5 = window.XT5 || {};
           { control: 'exp-comp-dial', v: '0', why: 'Nothing to correct.' },
           { control: 'drive-dial', v: 'CL', why: 'Holding the button takes five photos a second, so one of them catches the best moment.' },
           { control: 'focus-mode', v: 'C', why: 'Keeps focusing while they move.' },
-          { control: 'lens-ois-switch', v: 'ON', why: 'Fujifilm keeps stabilisation on for panning with its GFX cameras, because it still steadies the up-and-down shake. Canon switches it off for most of its lenses. Neither is about this lens, so try a few with it OFF too.' }
+          { control: 'lens-ois-switch', v: 'ON', why: 'Fujifilm keeps stabilisation on for panning with its GFX cameras, because it still steadies the up-and-down shake. Canon says to switch it off, unless the lens has a special mode for panning. Neither is about this lens, so try a few with it OFF too.' }
         ],
         menu: [],
         menuNote: 'Nothing to change. C1 already follows subjects across the frame (AF MODE on WIDE/TRACKING).',
@@ -170,7 +170,7 @@ window.XT5 = window.XT5 || {};
           'Expect one good one in ten or twenty. The rest cost nothing.'
         ],
         saved: 'Normal photos: a JPEG and a RAW of each.',
-        after: 'Shutter dial back to A, aperture mode switch back to the ring, drive dial back to S.',
+        after: 'Shutter dial back to A, aperture mode switch back to the ring, drive dial back to S, and the O.I.S. switch back to ON if you tried it OFF.',
         sources: [S.panFuji, S.panIbis, S.panCanon, S.pixel]
       },
       {

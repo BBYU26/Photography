@@ -903,22 +903,24 @@
   // ---------- creative ----------
   // #creative shows a tile per shot; #creative/<id> shows one shot, with its demo, settings and steps. The
   // address carries the shot, so Back returns to the tiles and a shot can be linked to.
-  // What the tab shows now (a shot's id, or '' for the tiles), and how far down each page was scrolled when it
-  // was left. Back, and the Creative tab itself, return to that place; a link to a shot opens it at the top.
+  // What the tab shows now (a shot's id, or '' for the tiles), and how far down each page was last scrolled.
+  // Back, and the Creative tab itself, return to that place; a link to a shot opens it at the top. The place is
+  // noted while the reader scrolls, and only while the address still names the page on show: by the time
+  // hashchange fires, the browser has already moved the page.
   let creativeAt = null, creativeLink = false;
   const creativeY = {};
-  const leaveCreative = () => { if (creativeAt != null && $('#v-creative').classList.contains('on')) creativeY[creativeAt] = scrollY; };
+  addEventListener('scroll', () => { if (creativeAt != null && location.hash === (creativeAt ? '#creative/' + creativeAt : '#creative')) creativeY[creativeAt] = scrollY; }, { passive: true });
   document.addEventListener('click', e => { if (e.target.closest('a[href^="#creative/"]') && !e.ctrlKey && !e.metaKey && !e.shiftKey) creativeLink = true; });
   function openPreset(id) { rendered.presets = true; location.hash = 'presets'; renderPresets(id); window.scrollTo(0, 0); }
   function renderCreative(id) {
     const host = $('#creative-host'), s = CREATIVE.find(q => q.id === id), at = s ? s.id : '';
     if (!CREATIVE.length) { host.innerHTML = '<h2>Creative</h2><p>The creative shots did not load.</p>'; return; }
-    const y = creativeLink ? 0 : creativeY[at] || 0; creativeLink = false;
+    const y = creativeLink ? 0 : creativeY[at] || 0; creativeLink = false; creativeY[at] = y;
     if (at !== creativeAt) {                            // else back from another tab: the page and its demo are still there
       creativeAt = at;
       if (s) buildCreative(s, host); else buildCreativeTiles(host);
     }
-    setTimeout(() => window.scrollTo(0, y), 0);
+    setTimeout(() => { creativeY[at] = y; window.scrollTo(0, y); }, 0);
   }
   function buildCreativeTiles(host) {
     host.innerHTML = `<h2>Creative shots</h2><p class="lead">${esc(X.creative.intro)}</p>
@@ -1007,7 +1009,6 @@
     const [h, arg] = location.hash.slice(1).split('/');
     const v = VIEWS.includes(h) ? h : 'camera';
     if (v === 'lessons' && arg != null && (X.lessons || []).some(q => q.n === +arg)) { lessonOpen = +arg; saved.lesson = lessonOpen; save(); }
-    leaveCreative();                                                    // before the page changes under it
     VIEWS.forEach(n => $('#v-' + n).classList.toggle('on', n === v));
     document.querySelectorAll('#tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
     // On a phone the tabs scroll sideways; bring the current one into view.

@@ -225,6 +225,7 @@ if (!X.care) err('data/care.js did not load');
 // Creative shots: a demo for each, a full set of dials, real menu settings, and sources.
 const CR = X.creative;
 if (!CR) err('data/creative.js did not load');
+else if (!Array.isArray(CR.shots) || !CR.shots.every(s => s && typeof s === 'object')) err('creative: shots must be a list of shots');
 else {
   // creative.js draws only when a demo is mounted, so its list of demos can be read here without a browser.
   require(T('app/creative.js'));
@@ -243,15 +244,15 @@ else {
     if (!X.presets.some(p => p.id === s.base)) err(`${at}: preset ${s.base} does not exist`);
     // The dials aren't saved in a bank, so a shot lists every one of them, each once.
     if (!Array.isArray(s.dials) || !Array.isArray(s.menu)) return err(`${at}: needs a list of dials and a list of menu settings (which can be empty)`);
-    const bad = s.dials.concat(s.menu).filter(d => !text(d.v) || !text(d.why) || (d.note != null && !text(d.note)));
-    if (bad.length) return bad.forEach(d => err(`${at}: ${d.control || d.id} needs a value and a why, and its note, if any, must be text`));
+    const bad = s.dials.concat(s.menu).filter(d => !d || !text(d.v) || !text(d.why) || (d.note != null && !text(d.note)));
+    if (bad.length) return bad.forEach(d => err(`${at}: ${d ? d.control || d.id : 'an empty row'} needs a value and a why, and its note, if any, must be text`));
     const dials = s.dials.map(d => d.control);
     DIALS_EVERYWHERE.concat('lens-zoom-ring').forEach(c => { if (!dials.includes(c)) err(`${at}: no row for ${c}`); });
     s.dials.forEach((d, k) => {
       if (!controls.has(d.control)) err(`${at}: unknown control ${d.control}`);
       if (dials.indexOf(d.control) !== k) err(`${at}: ${d.control} is listed twice`);
       if (dialValues[d.control] && !dialValues[d.control].includes(d.v)) err(`${at}: ${d.control} has no position ${d.v}`);
-      const n = /^f\/([\d.]+)( \(widest\))?$/.exec(d.v), mm = /^(\d+) mm$/.exec(d.v);
+      const n = /^f\/(\d+(?:\.\d+)?)( \(widest\))?$/.exec(d.v), mm = /^(\d+) mm$/.exec(d.v);
       if (d.control === 'lens-aperture-ring' && !(n && E.APERTURES.includes(+n[1]))) err(`${at}: the aperture ring has no ${d.v}`);
       if (d.control === 'lens-zoom-ring' && !(mm && +mm[1] >= 18 && +mm[1] <= 135)) err(`${at}: the zoom ring has no ${d.v} (18 mm to 135 mm)`);
     });
@@ -260,12 +261,15 @@ else {
       const it = items[m.id];
       if (!it || !photoItems.has(m.id)) return err(`${at}: ${m.id} is not in the photo menu`);
       if (s.menu.findIndex(q => q.id === m.id) !== k) err(`${at}: ${m.id} is listed twice`);
-      // "ON › BRIGHT" is an option and then a choice inside it, which the option's note must name.
-      const [opt, sub] = m.v.split(' › '), o = (it.options || []).find(q => q.name === opt);
-      if (!o || (sub && !new RegExp(`\\b${sub}\\b`).test(o.note || ''))) err(`${at}: ${m.id} has no option "${m.v}"`);
+      // "ON › BRIGHT" is an option and then a choice inside it. The option's note names the choices in capitals,
+      // and starts "then pick" when one is needed.
+      const [opt, sub] = m.v.split(' › '), o = (it.options || []).find(q => q.name === opt), note = (o && o.note) || '';
+      if (o && sub == null && /^then pick/.test(note)) err(`${at}: ${m.id} "${m.v}" needs a choice after it, such as "${m.v} › …"`);
+      if (!o || (sub != null && !(note.match(/\b[A-Z]{2,}\b/g) || []).includes(sub))) err(`${at}: ${m.id} has no option "${m.v}"`);
     });
     if (!s.menu.length && !text(s.menuNote)) err(`${at}: with no menu settings it needs a menuNote`);
     if (!Array.isArray(s.steps) || !s.steps.length) return err(`${at}: needs steps`);
+    if (s.steps.some(q => !q)) return err(`${at}: a step is empty`);
     s.steps.forEach((q, k) => { if (!text(q.text)) err(`${at}: step ${k} has no text`); if (q.from != null && q.from !== 'fujifilm') err(`${at}: step ${k}: "from" can only be fujifilm`); });
     if (!Array.isArray(s.sources) || !s.sources.length) return err(`${at}: has no source`);
     s.sources.forEach(q => { if (!q || !text(q.label) || !/^https:\/\//.test(q.url || '')) err(`${at}: source needs a label and an https url`); });
@@ -273,6 +277,6 @@ else {
   });
 }
 
-console.log(`${Object.keys(items).length} menu items, ${controls.size} controls, ${X.lessons.length} lessons, ${X.presets.length} presets, ${X.kit.length} kit entries, ${X.care ? X.care.sections.length : 0} care sections, ${CR ? CR.shots.length : 0} creative shots`);
+console.log(`${Object.keys(items).length} menu items, ${controls.size} controls, ${X.lessons.length} lessons, ${X.presets.length} presets, ${X.kit.length} kit entries, ${X.care ? X.care.sections.length : 0} care sections, ${CR && Array.isArray(CR.shots) ? CR.shots.length : 0} creative shots`);
 console.log(errors ? `${errors} errors, ${warnings} warnings` : `no errors, ${warnings} warnings`);
 process.exit(errors ? 1 : 0);
