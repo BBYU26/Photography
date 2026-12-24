@@ -60,7 +60,7 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO covers the light that 1/2000 s takes away.' },
       { control: 'exp-comp-dial', v: '+⅔', why: 'A bright sky fools the meter into making the bird too dark; +⅔ to +1 corrects it.' },
       { control: 'drive-dial', v: 'CH', why: 'Fast bursts (15 fps, saved in the bank) catch the best wing position.' },
-      { control: 'focus-mode', v: 'C', why: 'Continuous focus for a subject that never stops.' },
+      { control: 'focus-mode', v: 'C', why: 'Tracking (AF MODE below) needs C: focus stays on the bird for as long as you hold the half-press.' },
       { control: 'lens-ois-switch', v: 'ON', why: 'Steadies the view at 135 mm so the bird is easier to follow.' }
     ],
     dialsTitle: 'Birds in flight',
@@ -79,7 +79,7 @@ XT5.presets = [
     menu: [
       { id: 'iso-auto-setting', v: 'AUTO3', why: 'Up to ISO 12800 so the shutter speed never drops: some grain beats a blurred subject.' },
       { id: 'subject-detection-setting', v: 'SUBJECT DETECTION ON: BIRD', why: 'Finds a bird\'s eye and head, even small in the frame. For animals switch the type to ANIMAL: it is on the Q menu, one tap away.' },
-      { id: 'af-mode', v: 'ZONE', why: 'A box of focus points that is easier to keep on a moving subject than a single point.' },
+      { id: 'af-mode', v: 'WIDE/TRACKING', why: 'With the focus lever on C this is tracking: half-press on the subject, keep holding, and the focus follows it around the frame. If it grabs branches or the background instead, switch to ZONE.' },
       { id: 'af-c-custom-settings', v: 'SET 5 FOR ERRATICALLY MOVING & ACCEL./DECEL. SUBJECT', why: 'Made for subjects that change speed and direction suddenly. For an animal behind grass or branches, SET 2 holds on better.' },
       { id: 'drive-setting', v: 'CH HIGH SPEED BURST: 15fps', why: 'The fastest rate with the mechanical shutter, for the CH position.' },
       { id: 'drive-setting', v: 'CL LOW SPEED BURST: 5.0fps', why: 'The rate for the CL position: enough for animals without filling the card.' },
@@ -215,7 +215,7 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO with a minimum shutter speed (menu below) keeps walking people sharp.' },
       { control: 'exp-comp-dial', v: '0', why: 'Adjust for dark alleys or bright squares as you go.' },
       { control: 'drive-dial', v: 'S', why: 'Single frames; CL for a moment that is unfolding.' },
-      { control: 'focus-mode', v: 'S', why: 'Quick focus and shoot; C if you follow someone walking.' },
+      { control: 'focus-mode', v: 'C', why: 'Tracking (AF MODE below) needs C: half-press on someone, keep holding, and the focus stays on them while they walk or you move the camera. Turn it back to S for the banks that list S.' },
       { control: 'lens-ois-switch', v: 'ON', why: 'Stabilisation helps in dim streets and at 135 mm.' }
     ],
     menu: [
@@ -225,7 +225,7 @@ XT5.presets = [
       { id: 'color-chrome-effect', v: 'WEAK', why: 'Keeps texture in bright signs and painted walls.' },
       { id: 'dynamic-range', v: 'AUTO', why: 'Lets the camera protect highlights in harsh sun and shade.' },
       { id: 'face-eye-detection-setting', v: 'FACE DETECTION ON: EYE AUTO', why: 'Picks out people in a busy frame.' },
-      { id: 'af-mode', v: 'ZONE', why: 'Quicker than a single point when things happen fast.' },
+      { id: 'af-mode', v: 'WIDE/TRACKING', why: 'With the focus lever on C this is tracking: the focus frame follows the person you half-pressed on. With the lever on S it is WIDE: the camera picks the subject and doesn\'t follow it.' },
       { id: 'white-balance', v: 'AUTO', why: 'Handles sun, shade and shop lights as you walk.' },
       { id: 'color-chrome-fx-blue', v: 'OFF', why: 'Leaves blues as they are.' },
       { id: 'smooth-skin-effect', v: 'OFF', why: 'Only for portraits.' },
@@ -235,7 +235,7 @@ XT5.presets = [
       { id: 'shutter-type', v: 'MECHANICAL SHUTTER', why: 'Reliable under any light. In quiet places switch to ELECTRONIC SHUTTER (see the tips below).' },
       { id: 'flickerless-ss-setting', v: 'OFF', why: 'Only works in S and M, and only matters under flickering lights such as LEDs.' },
       { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
-      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'For following someone with the focus lever on C: SET 1 is the all-round choice.' },
+      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'Tunes the tracking. SET 1 is the all-round choice; if the focus jumps to people crossing in front, try SET 2.' },
       { id: 'pre-af', v: 'OFF', why: 'Saves battery on a long walk.' },
       { id: 'af-mf', v: 'OFF', why: 'Not needed when you shoot quickly.' },
       { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
@@ -245,7 +245,7 @@ XT5.presets = [
       { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view while you frame.' }
     ],
-    tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.', 'After dark, switch to Night and low light (C4) and turn the dials to its hand-held settings: f/8 lets in too little light for a dark street. For people walking, set SELF-TIMER to OFF and raise MIN. SHUTTER SPEED (in ISO AUTO SETTING, AUTO3) from 1/30 to 1/125.']
+    tips: ['Travel: 18 mm for streets and buildings, 135 mm to pick out details and faces from a distance.', 'For quiet places switch SHUTTER TYPE to ELECTRONIC SHUTTER (silent), but watch for banding under LED lights.', 'Keep the camera on and the lens cap off as you walk; be respectful when photographing people.', 'After dark, switch to Night and low light (C4) and turn the dials to its hand-held settings: f/8 lets in too little light for a dark street. For people walking, set SELF-TIMER to OFF and raise MIN. SHUTTER SPEED (in ISO AUTO SETTING, AUTO3) from 1/30 to 1/125.', 'To follow someone, put the focus frame on them, half-press and keep holding. Letting go stops the tracking. If the camera keeps choosing a different face, set FACE/EYE DETECTION SETTING to OFF. If tracking keeps losing your subject, set AF MODE to SINGLE POINT.']
   },
   {
     id: 'closeup', name: 'Close-ups of plants and flowers', bank: 'C6', scene: 'closeup',
@@ -299,7 +299,7 @@ XT5.presets = [
       { control: 'iso-dial', v: 'A', why: 'Auto ISO does the rest.' },
       { control: 'exp-comp-dial', v: '0', why: 'Take off ⅔ for a spotlit speaker against a dark stage; add some if bright slides are behind them.' },
       { control: 'drive-dial', v: 'CL', why: 'Two or three frames per moment so you get one without blinking or mid-word.' },
-      { control: 'focus-mode', v: 'S', why: 'Speakers mostly stand still; face detection does the work.' },
+      { control: 'focus-mode', v: 'C', why: 'Tracking (AF MODE below) needs C: keep holding the half-press and the focus stays on the speaker as they walk or you move the camera. Turn it back to S for the banks that list S.' },
       { control: 'lens-ois-switch', v: 'ON', why: 'Steadies the view at 135 mm from the back of the hall.' }
     ],
     menu: [
@@ -321,9 +321,9 @@ XT5.presets = [
       { id: 'high-iso-nr', v: '0', why: 'The standard noise smoothing, for the high ISOs of dim halls.' },
       { id: 'long-exposure-nr', v: 'OFF', why: 'It has no effect with the electronic shutter anyway.' },
       { id: 'photometry', v: 'MULTI', why: 'With face detection on, the camera sets the exposure for the speaker\'s face.' },
-      { id: 'af-mode', v: 'SINGLE POINT', why: 'Used when no face is found; face detection takes over when it finds one.' },
+      { id: 'af-mode', v: 'WIDE/TRACKING', why: 'With the focus lever on C this is tracking: the focus frame follows the speaker around the stage. With the lever on S it is WIDE: the camera picks the subject and doesn\'t follow it.' },
       { id: 'subject-detection-setting', v: 'OFF', why: 'Face detection is on instead: turning one on turns the other off.' },
-      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'For a speaker who walks about, with the focus lever on C: SET 1 is the all-round choice.' },
+      { id: 'af-c-custom-settings', v: 'SET 1 MULTI PURPOSE', why: 'Tunes the tracking. SET 1 is the all-round choice; if the focus jumps to heads passing in front, try SET 2.' },
       { id: 'pre-af', v: 'OFF', why: 'Saves battery over a long day.' },
       { id: 'af-mf', v: 'OFF', why: 'Not needed: face detection does the fine focusing.' },
       { id: 'mf-assist', v: 'FOCUS PEAK HIGHLIGHT', why: 'Only shows when you focus by hand: the sharpest edges light up.' },
@@ -332,7 +332,7 @@ XT5.presets = [
       { id: 'self-timer', v: 'OFF', why: 'Every shot is taken the moment you press.' },
       { id: 'is-mode', v: 'CONTINUOUS', why: 'A steady view at 135 mm.' }
     ],
-    tips: ['If you see banding, set the shutter speed to 1/100 or 1/50 (where the mains is 50 Hz) or use FLICKERLESS S.S. SETTING to match the lights.', 'Work from the side aisles and the back; 135 mm reaches the stage from there.', 'Check with the organisers before the event what is allowed.']
+    tips: ['If you see banding, set the shutter speed to 1/100 or 1/50 (where the mains is 50 Hz) or use FLICKERLESS S.S. SETTING to match the lights.', 'Work from the side aisles and the back; 135 mm reaches the stage from there.', 'Check with the organisers before the event what is allowed.', 'Autofocus is slower in a dim hall. If tracking keeps hunting or losing the speaker, set AF MODE to SINGLE POINT and turn the focus lever to S.']
   }
 ];
 
@@ -344,5 +344,5 @@ XT5.presetNotes = [
   'For a fast switch (say from street to birds), give SELECT CUSTOM SETTING to a function button in BUTTON/DIAL SETTING › FUNCTION (Fn) SETTING (advice). Remember to turn the dials too: a bank changes the menus, not the dials.',
   'Consider AUTO UPDATE CUSTOM SETTING › DISABLE (advice): then a setting you change in the field doesn\'t silently overwrite the saved bank.',
   'Banks hold menu settings, not the dials. Turn the dials to match each time; the dial rows in each preset list them.',
-  'Check the bank\'s EDIT/CHECK list on the camera to see exactly which settings a bank holds.'
+  'Check the bank\'s EDIT/CHECK list on the camera to see exactly which settings a bank holds. Look for AF MODE in particular: Fujifilm\'s manual doesn\'t say whether a bank saves it. If it isn\'t in the list, set it by hand from the Q menu when you change banks: WIDE/TRACKING for C1, C2 and C7, SINGLE POINT for the rest.'
 ];
