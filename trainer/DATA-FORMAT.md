@@ -143,6 +143,10 @@ the focus lever and the OIS switch. A bank saves whatever the camera is set to, 
 would carry over from the bank made before it. `tools/check-data.js` fails if a row is missing. Add new rows at the
 end of a list: the tick boxes are keyed by row number, so inserting a row in the middle moves Bobby's ticks.
 
+The order of the menu rows in the file doesn't show. The page groups them by menu tab (IMAGE QUALITY SETTING, AF/MF
+SETTING, SHOOTING SETTING, then the wrench's folders) and sorts each group by the item order in the menu files, which
+is the camera's. A row must therefore be a setting in the photo menu; `tools/check-data.js` checks this.
+
 ## `data/care.js`: `XT5.care`
 
 The Care tab. `#care/<section id>` opens it at that section, and a lesson step can link there with `show: 'care:<section id>'`.

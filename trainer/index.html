@@ -165,6 +165,10 @@ th{font:700 16px "Barlow Semi Condensed",sans-serif}
 td.v{font-weight:600;min-width:150px}
 td.v+td{min-width:240px}
 td small{color:var(--muted);display:block}
+/* A preset's menu settings: one heading per menu tab. It stays in view when a phone scrolls the table sideways. */
+.grp th{background:var(--bg);padding-top:20px}
+.grp div{display:inline-flex;align-items:center;gap:12px;position:sticky;left:12px;max-width:calc(100vw - max(8vw,32px) - 24px);font-size:19px}
+.grp small{display:block;color:var(--muted);font:400 14px/1.4 "Barlow",sans-serif}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 .steps{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .steps li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
