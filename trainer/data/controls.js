@@ -43,6 +43,7 @@ XT5.controls = [
       ["Default", "FACE DETECTION ON/OFF."],
       ["To change it", "Hold DISP/BACK, or use BUTTON/DIAL SETTING > FUNCTION (Fn) SETTING."]
     ],
+    start: "RECALL CUSTOM 1 SETTING: one press loads your Street bank (C1), and another press goes back to the settings you had before. Load Wildlife (C2) first and the button should swap the two. The Presets tab has the steps and a quick test.",
     pixel: "The Pixel had no spare buttons. Here you pick what each one does.",
     manual: "shortcuts/function_buttons/#function_buttons"
   },
@@ -210,6 +211,7 @@ XT5.controls = [
     positions: [
       ["Default", "DRIVE SETTING."]
     ],
+    start: "SELECT CUSTOM SETTING, to load any of the seven banks (C1 to C7) without going through the menus. The Presets tab has the steps.",
     manual: "shortcuts/function_buttons/#function_buttons"
   },
   {

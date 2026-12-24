@@ -164,7 +164,13 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vert
 th{font:700 16px "Barlow Semi Condensed",sans-serif}
 td.v{font-weight:600;min-width:150px}
 td.v+td{min-width:240px}
-td small{color:var(--muted);display:block}
+td small,th small{color:var(--muted);display:block}
+th small{font-weight:400}
+#preset-switch{scroll-margin-top:calc(var(--hdr,57px) + 12px)}
+.jobs td:first-child{min-width:140px}
+/* Two presets' dials side by side: narrow columns, so both fit on a phone without scrolling. */
+.cmp td.v,.cmp td.v+td{min-width:0}
+.cmp td:last-child{width:1%}
 /* A preset's menu settings: one heading per menu tab. It stays in view when a phone scrolls the table sideways. */
 .grp th{background:var(--bg);padding-top:20px}
 .grp div{display:inline-flex;align-items:center;gap:12px;position:sticky;left:12px;max-width:calc(100vw - max(8vw,32px) - 24px);font-size:19px}
