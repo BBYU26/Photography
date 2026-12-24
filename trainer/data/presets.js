@@ -5,7 +5,9 @@ window.XT5 = window.XT5 || {};
 // Option names follow the menu data; combined values (e.g. "SUBJECT DETECTION ON: BIRD") name the sub-choice.
 // Every preset gives a value for every bank setting that any preset lists, and every dial set lists the same
 // dials: a bank saves whatever the camera is set to, so a setting left out would carry over from the last bank.
-// New rows go at the end of a list, because the tick boxes are keyed by row number. tools/check-data.js checks this.
+// tools/check-data.js checks this.
+// New rows go at the end of a list, because the tick boxes are keyed by row number. The order here doesn't show:
+// the page groups the menu rows by menu tab, in the camera's order.
 XT5.presets = [
   {
     id: 'landscape', name: 'Landscape and architecture', bank: 'C3', scene: 'landscape',
@@ -337,7 +339,7 @@ XT5.presets = [
 ];
 
 XT5.presetNotes = [
-  'Set the menu settings of one preset on the camera (the trainer\'s checklist helps). Set every row, even ones that look unchanged: a bank saves whatever the camera is set to, so a setting you skip keeps the value from the last bank you made. Every preset lists the same settings for that reason.',
+  'Set the menu settings of one preset on the camera (the trainer\'s checklist helps). The list is in the same order as the camera\'s menus, so you can work down both together. Set every row, even ones that look unchanged: a bank saves whatever the camera is set to, so a setting you skip keeps the value from the last bank you made. Every preset lists the same settings for that reason.',
   'Go to IMAGE QUALITY SETTING › EDIT/SAVE CUSTOM SETTING, choose CREATE NEW for the bank (C1 to C7) and confirm. The camera saves its current settings there.',
   'Rename the bank with EDIT CUSTOM NAME so it shows "STREET" and not "CUSTOM 1".',
   'Recall a bank from the first tile of the Q menu, or from IMAGE QUALITY SETTING › SELECT CUSTOM SETTING.',

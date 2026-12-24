@@ -122,6 +122,9 @@ X.lessons.forEach(l => {
 const dialValues = { 'shutter-dial': E.SHUTTER_DIAL, 'iso-dial': E.ISO_DIAL, 'exp-comp-dial': E.COMP_DIAL, 'drive-dial': ['PANO', 'ADV.', 'BKT', 'CH', 'CL', 'S', 'HDR'], 'focus-mode': ['S', 'C', 'M'], 'lens-ois-switch': ['ON', 'OFF'], 'lens-aperture-switch': ['A', 'Ring'] };
 const banks = X.presets.map(p => p.bank);
 banks.forEach((b, i) => { if (banks.indexOf(b) !== i) err(`bank ${b} is used by more than one preset`); if (!/^C[1-7]$/.test(b)) err(`bank ${b} is not C1–C7`); });
+// The Presets page groups a preset's menu rows under the photo menu's tabs, so a row from any other menu wouldn't show.
+const photoTabs = MI ? MI.columns.shooting.flatMap(id => MI.icons.filter(ic => ic.id === id).flatMap(ic => ic.tabs)) : [];
+const photoItems = new Set(Object.values(X.menus).flatMap(m => m.tabs).filter(t => photoTabs.includes(t.id)).flatMap(t => t.items.map(it => it.id)));
 X.presets.forEach(p => {
   p.dials.concat(p.altDials ? p.altDials.dials : []).forEach(d => {
     if (!controls.has(d.control)) err(`preset ${p.id}: unknown control ${d.control}`);
@@ -130,6 +133,7 @@ X.presets.forEach(p => {
   p.menu.forEach(m => {
     const it = items[m.id];
     if (!it) { err(`preset ${p.id}: unknown menu item ${m.id}`); return; }
+    if (!photoItems.has(m.id)) err(`preset ${p.id}: ${m.id} is not in the photo menu, so the Presets page would not show it`);
     const names = (it.options || []).map(o => o.name);
     if (names.length && !names.includes(m.v) && !names.some(n => m.v.startsWith(n))) warn(`preset ${p.id}: ${m.id} = "${m.v}" is not one of: ${names.join(' | ')}`);
   });

@@ -12,6 +12,8 @@
   Object.entries(X.menus || {}).forEach(([mk, m]) => m.tabs.forEach(t => t.items.forEach(it => { ITEMS[it.id] = { item: it, tab: t, menu: m, key: mk }; })));
   // The icon each menu tab sits under in the camera's menu (data/menu-icons.js).
   const ICON_OF = {}; ((X.menuIcons && X.menuIcons.icons) || []).forEach(ic => ic.tabs.forEach(t => { ICON_OF[t] = ic; }));
+  // The photo menu's tab ids in the camera's order: down the column of icons, then down the wrench's folders.
+  const PHOTO_TABS = ((X.menuIcons && X.menuIcons.columns.shooting) || []).flatMap(id => X.menuIcons.icons.filter(ic => ic.id === id).flatMap(ic => ic.tabs));
   const KIT = {}; (X.kit || []).forEach(k => { KIT[k.id] = k; });
   // Factory settings we are sure of; anything else shows blank until set.
   const DEFAULTS = { 'view-mode-setting': 'EYE SENSOR', 'image-quality': 'FINE', 'image-size': 'L 3:2', 'select-jpeg-heif': 'JPEG', 'film-simulation': 'PROVIA/STANDARD', 'white-balance': 'AUTO', 'dynamic-range': '100%', photometry: 'MULTI', 'shutter-type': 'MECHANICAL SHUTTER', 'grain-effect': 'OFF', 'color-chrome-effect': 'OFF', 'color-chrome-fx-blue': 'OFF', 'smooth-skin-effect': 'OFF', 'self-timer': 'OFF' };
@@ -247,8 +249,8 @@
     else showItem(item.id, true);
   }
   // Small copies of the menu icons in the card, drawn by the same code as the camera screen.
-  function paintIcons() {
-    document.querySelectorAll('#card canvas[data-icon]').forEach(c => {
+  function paintIcons(root = '#card') {
+    document.querySelectorAll(root + ' canvas[data-icon]').forEach(c => {
       const g = c.getContext('2d'), s = c.width;
       g.fillStyle = '#1b1b1d'; g.fillRect(0, 0, s, s);
       window.CameraScreen.drawIcon(g, c.dataset.icon, s / 2, s / 2, s * 0.62, '#fff', '#1b1b1d');
@@ -728,7 +730,16 @@
     }
     const row = (kind, id, label, where, v, why, i) => {
       const key = `p:${p.id}:${kind}:${i}`;
-      return `<tr><td><input type="checkbox" data-tick="${key}" ${progress[key] ? 'checked' : ''} aria-label="Done on my camera"></td><td>${esc(label)}<small>${esc(where)}</small></td><td class="v">${esc(v)}</td><td>${esc(why)}</td><td><button class="chip small" data-show="${kind}:${esc(id)}">Show</button></td></tr>`;
+      return `<tr><td><input type="checkbox" data-tick="${key}" ${progress[key] ? 'checked' : ''} aria-label="Done on my camera"></td><td>${esc(label)}${where ? `<small>${esc(where)}</small>` : ''}</td><td class="v">${esc(v)}</td><td>${esc(why)}</td><td><button class="chip small" data-show="${kind}:${esc(id)}">Show</button></td></tr>`;
+    };
+    // The menu rows, grouped by menu tab and in the camera's own order, so Bobby can work down the list and
+    // the camera's menus together. Each row keeps its number in the data file (i) as its tick's key, so the
+    // order on the page never moves a tick.
+    const groups = PHOTO_TABS.map(id => p.menu.map((m, i) => ({ m, i, e: ITEMS[m.id] })).filter(r => r.e && r.e.tab.id === id)
+      .sort((a, b) => a.e.tab.items.indexOf(a.e.item) - b.e.tab.items.indexOf(b.e.item))).filter(g => g.length);
+    const groupHead = t => {
+      const ic = ICON_OF[t.id];
+      return `<tr class="grp"><th colspan="5" scope="rowgroup"><div>${iconCanvas(ic, 88)}<span>${esc(t.name)}<small>${esc(menuKey(ic))} › the icon that shows ${esc(ic.look)}${ic.tabs.length > 1 ? ' › ' + esc(t.name) : ''}</small></span></div></th></tr>`;
     };
     host.innerHTML = `<p><button class="chip small" id="pback">◀ All presets</button></p>
       <h2>${esc(p.name)} <span class="k" style="color:var(--accent);font-size:.6em">${esc(p.bank)}</span></h2>
@@ -740,11 +751,12 @@
       <h3 style="margin-top:22px">Dials and switches${title ? `: ${esc(title)}` : ''} <span class="note">turn these each time; banks don't store them</span></h3>
       <div class="scroll"><table><thead><tr><th>Done</th><th>Control</th><th>Set to</th><th>Why</th><th></th></tr></thead><tbody>
       ${list.map((d, i) => row(kind, d.control, (CONTROLS[d.control] || { name: d.control }).name, (CONTROLS[d.control] || {}).where || '', d.v, d.why, i)).join('')}</tbody></table></div>`).join('')}
-      <h3 style="margin-top:22px">Menu settings <span class="note">save these in bank ${esc(p.bank)}</span></h3>
-      <div class="scroll"><table><thead><tr><th>Done</th><th>Setting</th><th>Set to</th><th>Why</th><th></th></tr></thead><tbody>
-      ${p.menu.map((m, i) => { const e = ITEMS[m.id]; return row('menu', m.id, e ? e.item.name : m.id, (e ? e.tab.name : '') + (m.once ? ' · set once, not stored in the bank' : ''), m.v, m.why, i); }).join('')}</tbody></table></div>
+      <h3 style="margin-top:22px">Menu settings <span class="note">save these in bank ${esc(p.bank)}; they follow the camera's menus from top to bottom</span></h3>
+      <div class="scroll"><table><thead><tr><th>Done</th><th>Setting</th><th>Set to</th><th>Why</th><th></th></tr></thead>
+      ${groups.map(g => `<tbody>${groupHead(g[0].e.tab)}${g.map(({ m, i, e }) => row('menu', m.id, e.item.name, m.once ? 'set once, not stored in the bank' : '', m.v, m.why, i)).join('')}</tbody>`).join('')}</table></div>
       ${p.tips ? `<h3 style="margin-top:22px">In the field</h3><ul>${p.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       <p class="note">These are starting points (advice), not rules: change anything that doesn't suit how you shoot.</p>`;
+    paintIcons('#presets-host');
     $('#pback').addEventListener('click', () => renderPresets());
     $('#papply').addEventListener('click', () => { applyPreset(p); renderPresets(p.id); });
     if ($('#papply2')) $('#papply2').addEventListener('click', () => { applyPreset(p, true); renderPresets(p.id); });
