@@ -905,15 +905,18 @@
   // address carries the shot, so Back returns to the tiles and a shot can be linked to.
   // What the tab shows now (a shot's id, or '' for the tiles), and how far down each page was last scrolled.
   // Back, and the Creative tab itself, return to that place; a link to a shot opens it at the top. The place is
-  // noted while the reader scrolls, and only while the address still names the page on show: by the time
-  // hashchange fires, the browser has already moved the page.
+  // noted while the reader scrolls, and only while this tab is on show and the address still names its page: on
+  // Back and Forward the browser moves the page before hashchange fires.
   let creativeAt = null, creativeLink = false;
-  const creativeY = {};
-  addEventListener('scroll', () => { if (creativeAt != null && location.hash === (creativeAt ? '#creative/' + creativeAt : '#creative')) creativeY[creativeAt] = scrollY; }, { passive: true });
+  const creativeY = {}, creativeId = id => CREATIVE.some(q => q.id === id) ? id : '';
+  addEventListener('scroll', () => {
+    const [h, id] = location.hash.slice(1).split('/');
+    if (h === 'creative' && creativeId(id) === creativeAt && $('#v-creative').classList.contains('on')) creativeY[creativeAt] = scrollY;
+  }, { passive: true });
   document.addEventListener('click', e => { if (e.target.closest('a[href^="#creative/"]') && !e.ctrlKey && !e.metaKey && !e.shiftKey) creativeLink = true; });
   function openPreset(id) { rendered.presets = true; location.hash = 'presets'; renderPresets(id); window.scrollTo(0, 0); }
   function renderCreative(id) {
-    const host = $('#creative-host'), s = CREATIVE.find(q => q.id === id), at = s ? s.id : '';
+    const host = $('#creative-host'), at = creativeId(id), s = CREATIVE.find(q => q.id === at);
     if (!CREATIVE.length) { host.innerHTML = '<h2>Creative</h2><p>The creative shots did not load.</p>'; return; }
     const y = creativeLink ? 0 : creativeY[at] || 0; creativeLink = false; creativeY[at] = y;
     if (at !== creativeAt) {                            // else back from another tab: the page and its demo are still there
