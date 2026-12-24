@@ -147,6 +147,10 @@ The order of the menu rows in the file doesn't show. The page groups them by men
 SETTING, SHOOTING SETTING, then the wrench's folders) and sorts each group by the item order in the menu files, which
 is the camera's. A row must therefore be a setting in the photo menu; `tools/check-data.js` checks this.
 
+A menu row can have a `note`, a few words shown under the setting's name. On a phone the reasons are off to the side of
+the table, so put anything Bobby must see while copying the row there. The PHOTOMETRY row needs one whenever the preset
+has face or subject detection on, because the setting has no effect then; `tools/check-data.js` checks this.
+
 `XT5.presetNotes` in the same file is the numbered list "Saving them on the camera", one string per step.
 
 `XT5.presetSwitch` is the guide to swapping two banks from the function buttons. `banks` names the two banks, `buttons`

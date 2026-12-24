@@ -774,7 +774,7 @@
       ${list.map((d, i) => row(kind, d.control, (CONTROLS[d.control] || { name: d.control }).name, (CONTROLS[d.control] || {}).where || '', d.v, d.why, i)).join('')}</tbody></table></div>`).join('')}
       <h3 style="margin-top:22px">Menu settings <span class="note">save these in bank ${esc(p.bank)}; they follow the camera's menus from top to bottom</span></h3>
       <div class="scroll"><table><thead><tr><th>Done</th><th>Setting</th><th>Set to</th><th>Why</th><th></th></tr></thead>
-      ${groups.map(g => `<tbody>${groupHead(g[0].e.tab)}${g.map(({ m, i, e }) => row('menu', m.id, e.item.name, m.once ? 'set once, not stored in the bank' : '', m.v, m.why, i)).join('')}</tbody>`).join('')}</table></div>
+      ${groups.map(g => `<tbody>${groupHead(g[0].e.tab)}${g.map(({ m, i, e }) => row('menu', m.id, e.item.name, m.once ? 'set once, not stored in the bank' : m.note || '', m.v, m.why, i)).join('')}</tbody>`).join('')}</table></div>
       ${p.tips ? `<h3 style="margin-top:22px">In the field</h3><ul>${p.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       <p class="note">These are starting points (advice), not rules: change anything that doesn't suit how you shoot.</p>`;
     paintIcons('#presets-host');
