@@ -1,4 +1,4 @@
-// Golden-hour portrait (preset C5): a person at 2.5 m in low warm sun from behind and to the right, a
+// Golden-hour portrait (no preset): a person at 2.5 m in low warm sun from behind and to the right, a
 // clipped hedge at 8 m, trees at 25 m with sunlit leaves that turn into bokeh balls, buildings at
 // 200 m and a leafy branch at 1 m in the top-left corner. The sun sits to the right of the frame,
 // so hair and shoulders get a rim of light while the face is lit by the warm sky.
@@ -361,7 +361,7 @@
   }
 
   Lab.addScene({
-    id: 'portrait', name: 'Golden-hour portrait', preset: 'portrait',
+    id: 'portrait', name: 'Golden-hour portrait',
     blurb: 'Zoom to 135 mm at f/5.6 and the sunlit leaves behind turn into soft bokeh balls. Zoom out to 35 mm or wider to see the leaf branch up close and the buildings through the gap in the trees.',
     light: 'Golden hour, low sun behind and to the right', ev: 11, camH: 1.5, aim: { x: 0, y: 0.034 },
     sky: ['#7ea3c8', '#ffd9a0'], ghosts: false,
@@ -413,7 +413,7 @@
     focus: 'subject',
     shots: [
       { id: 'soft', name: 'Soft background', set: { shutter: 'A', aperture: 3.5, iso: 'A', autoIso: 'AUTO2', focal: 135, focus: 'subject' },
-        why: 'The C5 preset at its longest zoom: 135 mm with the lens fully open (f/5.6 there), focused on the eye. The sunlit leaves behind turn into soft balls of light.' },
+        why: 'The longest zoom with the lens fully open: 135 mm at f/5.6, focused on the eye. The sunlit leaves behind turn into soft balls of light. The Street preset (C1) works for this once you change the aperture ring and the zoom.' },
       { id: 'place', name: 'Person and place', set: { shutter: 'A', aperture: 8, iso: 'A', autoIso: 'AUTO2', focal: 35, focus: 'subject' },
         why: 'Zoom out to 35 mm and close down to f/8 to show where they are: the hedge and the buildings behind stay clear enough to recognise.' }
     ]

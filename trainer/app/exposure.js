@@ -30,7 +30,7 @@
   const COMP_DIAL = ['C', '+3', '+2⅔', '+2⅓', '+2', '+1⅔', '+1⅓', '+1', '+⅔', '+⅓', '0',
     '-⅓', '-⅔', '-1', '-1⅓', '-1⅔', '-2', '-2⅓', '-2⅔', '-3'];
   // Highest ISO each auto setting may use; base 125. AUTO1 and AUTO3 are the manual's defaults. AUTO2 is 6400
-  // because the presets that use it (C1, C5, C6) set it so; the camera's own default is 3200.
+  // because the presets that use it (C1, C6) set it so; the camera's own default is 3200.
   const AUTO_ISO = { AUTO1: 800, AUTO2: 6400, AUTO3: 12800 };
   const LENS = { minF: 18, maxF: 135, wideN: 3.5, teleN: 5.6, minN: 22 };
   const SENSOR_W = 23.5; // mm, APS-C

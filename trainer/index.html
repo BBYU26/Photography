@@ -95,6 +95,9 @@ button.tile:hover{border-color:var(--accent)}
 .tile h3{margin:0 0 4px;font-size:22px}
 .tile .k{font:700 15px "Barlow Semi Condensed",sans-serif;color:var(--accent)}
 .tile p{margin:4px 0;color:var(--muted)}
+/* The free tile isn't a button, so it copies the look of the button tiles beside it. */
+.tile.free{background:none;border-style:dashed;font-family:"Barlow Semi Condensed",sans-serif;line-height:normal;display:flex;flex-direction:column;justify-content:center}
+.tile.free .k,.tile.free h3{color:var(--muted)}
 .care{margin-top:30px;scroll-margin-top:calc(var(--hdr,57px) + 12px)}
 .care h3{font-size:26px;margin:0 0 4px}
 .care .grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
