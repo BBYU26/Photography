@@ -15,6 +15,7 @@
   // The photo menu's tab ids in the camera's order: down the column of icons, then down the wrench's folders.
   const PHOTO_TABS = ((X.menuIcons && X.menuIcons.columns.shooting) || []).flatMap(id => X.menuIcons.icons.filter(ic => ic.id === id).flatMap(ic => ic.tabs));
   const KIT = {}; (X.kit || []).forEach(k => { KIT[k.id] = k; });
+  const CREATIVE = (X.creative && X.creative.shots) || [];
   // Factory settings we are sure of; anything else shows blank until set.
   const DEFAULTS = { 'view-mode-setting': 'EYE SENSOR', 'image-quality': 'FINE', 'image-size': 'L 3:2', 'select-jpeg-heif': 'JPEG', 'film-simulation': 'PROVIA/STANDARD', 'white-balance': 'AUTO', 'dynamic-range': '100%', photometry: 'MULTI', 'shutter-type': 'MECHANICAL SHUTTER', 'grain-effect': 'OFF', 'color-chrome-effect': 'OFF', 'color-chrome-fx-blue': 'OFF', 'smooth-skin-effect': 'OFF', 'self-timer': 'OFF' };
   const DRIVE = ['PANO', 'ADV.', 'BKT', 'CH', 'CL', 'S', 'HDR'];
@@ -318,6 +319,8 @@
     if (it.effect) h += `<h3>What it changes</h3><p>${esc(it.effect)}</p>`;
     if (it.start) h += `<h3>Suggested start<small>advice, not from the manual</small></h3><p class="advice">${esc(it.start)}</p>`;
     if (it.pixel) h += `<h3>On your Pixel</h3><p>${esc(it.pixel)}</p>`;
+    const usedBy = CREATIVE.filter(s => s.menu.some(m => m.id === id));
+    if (usedBy.length) h += `<h3>Creative shots that use it</h3><p>${usedBy.map(s => `<a href="#creative/${esc(s.id)}">${esc(s.name)}</a>`).join(' · ')}</p>`;
     h += meta(it.lesson, MANUAL + e.tab.manual + (it.anchor ? '#' + it.anchor : ''));
     $('#card').innerHTML = h; bindTry(); paintIcons();
     const back = $('#card [data-icon-card]');
@@ -396,7 +399,8 @@
   function sceneNow() { const sc = LabEng.scene(st.scene); if (sc.id !== st.scene) st.scene = sc.id; if (!sc.targets[st.focus]) st.focus = sc.focus; return sc; }
   function presetBank(id) { const p = (X.presets || []).find(q => q.id === id); return p ? p.bank : ''; }
   function buildLabSide() {
-    const sc = sceneNow(), park = LabEng.SCENES.filter(s => s.group === 'park'), others = LabEng.SCENES.filter(s => s.group !== 'park');
+    const sc = sceneNow(), park = LabEng.SCENES.filter(s => s.group === 'park'), others = LabEng.SCENES.filter(s => s.group !== 'park' && !s.hidden);
+    const recipe = CREATIVE.find(s => s.lab === sc.id);   // the Creative tab's page for this scene
     builtFor = sc.id;
     const match = (sc.shots || []).find(shotOn); shotNote = match ? match.id : null;
     const tile = (id, name, tag, on) => `<button class="scene-tile" data-scene="${esc(id)}" aria-pressed="${on}"><b>${esc(name)}</b>${tag ? `<span>${esc(tag)}</span>` : ''}</button>`;
@@ -406,9 +410,9 @@
     const refocus = inSide && ae.dataset.scene != null ? `[data-scene="${CSS.escape(ae.dataset.scene)}"]` : inSide && ae.dataset.k ? `[data-k="${CSS.escape(ae.dataset.k)}"][data-v="${CSS.escape(ae.dataset.v)}"]` : '';
     $('#labside').innerHTML = `
       <section class="lab-sec"><h3>Scene</h3>
-        <div class="scenes">${tile(park[0] ? (park.find(s => s.id === st.parkLight) || park[0]).id : '', 'Park', 'every distance', sc.group === 'park')}${others.map(s => tile(s.id, s.name, presetBank(s.preset) ? presetBank(s.preset) + ' preset' : '', s.id === sc.id)).join('')}</div>
+        <div class="scenes">${tile(park[0] ? (park.find(s => s.id === st.parkLight) || park[0]).id : '', 'Park', 'every distance', sc.group === 'park')}${others.map(s => tile(s.id, s.name, presetBank(s.preset) ? presetBank(s.preset) + ' preset' : s.tag || '', s.id === sc.id)).join('')}</div>
         ${sc.group === 'park' ? `<div class="sub"><span class="sub-label">Light</span>${chips('scene', park.map(s => [s.id, s.light]), sc.id)}</div>` : ''}
-        <p class="note" id="lab-blurb"></p>
+        <p class="note" id="lab-blurb"></p>${recipe ? `<p class="note"><a href="#creative/${esc(recipe.id)}">How to take it with your camera: ${esc(recipe.name)}</a></p>` : ''}
         ${(sc.shots || []).length ? `<div class="sub"><span class="sub-label">Try a shot</span><div class="row">${sc.shots.map(s => `<button class="chip small" data-shot="${esc(s.id)}" aria-pressed="false">${esc(s.name)}</button>`).join('')}</div></div>
         <div class="note advice" id="lab-shot" hidden></div>` : ''}</section>
       <section class="lab-sec"><h3>Exposure <span class="mode-badge" id="lab-mode"></span></h3>
@@ -870,10 +874,13 @@
       // if the current scene lacks the thing to focus on. The scene comes first: changing it resets focus.
       const park = LabEng.scene(st.parkLight);
       const where = kv.scene || (kv.focus && !LabEng.scene(st.scene).targets[kv.focus]
-        ? (park.targets[kv.focus] ? park : LabEng.SCENES.find(s => s.targets[kv.focus]) || park).id : '');
+        ? (park.targets[kv.focus] ? park : LabEng.SCENES.find(s => !s.hidden && s.targets[kv.focus]) || park).id : '');
       if (where) setScene(where);
+      // shot=<id> presses one of the scene's "Try a shot" buttons.
+      const shot = kv.shot && (LabEng.scene(st.scene).shots || []).find(s => s.id === kv.shot);
+      if (shot) { Object.assign(st, shotState(shot)); shotNote = shot.id; }
       // Only focal and aperture are numbers; dial positions ('30', '0', '+1') stay text, as the dials keep them.
-      Object.entries(kv).forEach(([k, v]) => { if (k !== 'scene') st[k] = v === 'true' ? true : v === 'false' ? false : k === 'focal' || k === 'aperture' ? +v : v; });
+      Object.entries(kv).forEach(([k, v]) => { if (k !== 'scene' && k !== 'shot') st[k] = v === 'true' ? true : v === 'false' ? false : k === 'focal' || k === 'aperture' ? +v : v; });
       st.focal = Math.max(18, Math.min(135, Math.round(st.focal)));
       changed();
       return;
@@ -897,6 +904,77 @@
         ${k.id === 'uv-filter' ? `<p><button class="chip small" data-show="control:uv-filter">Show it on the camera</button> <button class="chip small" data-show="lab:scene=night&amp;focal=35&amp;focus=subject&amp;filter=true">See the ghosting at night</button></p>` : ''}
         ${k.link ? `<p class="note"><a href="${esc(k.link)}" target="_blank" rel="noopener">Official page ↗</a></p>` : ''}</div>`).join('')}</div>`;
     $('#kit-host').querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => showFromLink(b.dataset.show)));
+  }
+
+  // ---------- creative ----------
+  // #creative shows a tile per shot; #creative/<id> shows one shot, with its demo, settings and steps. The
+  // address carries the shot, so Back returns to the tiles and a shot can be linked to.
+  // What the tab shows now (a shot's id, or '' for the tiles), and how far down each page was last scrolled.
+  // Back, and the Creative tab itself, return to that place; a link to a shot opens it at the top. The place is
+  // noted while the reader scrolls, and only while this tab is on show and the address still names its page: on
+  // Back and Forward the browser moves the page before hashchange fires.
+  let creativeAt = null, creativeLink = false;
+  const creativeY = {}, creativeId = id => CREATIVE.some(q => q.id === id) ? id : '';
+  addEventListener('scroll', () => {
+    const [h, id] = location.hash.slice(1).split('/');
+    if (h === 'creative' && creativeId(id) === creativeAt && $('#v-creative').classList.contains('on')) creativeY[creativeAt] = scrollY;
+  }, { passive: true });
+  document.addEventListener('click', e => { if (e.target.closest('a[href^="#creative/"]') && !e.ctrlKey && !e.metaKey && !e.shiftKey) creativeLink = true; });
+  function openPreset(id) { rendered.presets = true; location.hash = 'presets'; renderPresets(id); window.scrollTo(0, 0); }
+  function renderCreative(id) {
+    const host = $('#creative-host'), at = creativeId(id), s = CREATIVE.find(q => q.id === at);
+    if (!CREATIVE.length) { host.innerHTML = '<h2>Creative</h2><p>The creative shots did not load.</p>'; return; }
+    const y = creativeLink ? 0 : creativeY[at] || 0; creativeLink = false; creativeY[at] = y;
+    if (at !== creativeAt) {                            // else back from another tab: the page and its demo are still there
+      creativeAt = at;
+      if (s) buildCreative(s, host); else buildCreativeTiles(host);
+    }
+    setTimeout(() => { creativeY[at] = y; window.scrollTo(0, y); }, 0);
+  }
+  function buildCreativeTiles(host) {
+    host.innerHTML = `<h2>Creative shots</h2><p class="lead">${esc(X.creative.intro)}</p>
+      <div class="grid shots">${CREATIVE.map(s => `<a class="tile" href="#creative/${esc(s.id)}"><canvas width="450" height="300" data-thumb="${esc(s.demo)}" aria-hidden="true"></canvas>
+        <span class="k">${esc(s.kicker)}</span><h3>${esc(s.name)}</h3><p>${esc(s.summary)}</p></a>`).join('')}</div>`;
+    // Drawn one per frame, so the page and its text appear at once.
+    const todo = [...host.querySelectorAll('[data-thumb]')];
+    const next = () => { const c = todo.shift(); if (!c || !c.isConnected) return; thumb(c.dataset.thumb, c); requestAnimationFrame(next); };
+    requestAnimationFrame(next);
+  }
+  const thumb = (demo, c) => { try { window.CreativeDemos.thumb(demo, c); } catch (e) { console.error(e); } };
+  function buildCreative(s, host) {
+    const p = (X.presets || []).find(q => q.id === s.base), at = CREATIVE.indexOf(s);
+    // A setting to copy: a tick, the name, the value large, the reason under it. A list rather than a table, so
+    // nothing is off the side of a phone screen.
+    const row = (kind, id, name, where, d) => {
+      const key = `x:${s.id}:${kind}:${id}`;
+      return `<li><label><input type="checkbox" data-tick="${esc(key)}" ${progress[key] ? 'checked' : ''} aria-label="${esc(`${name}: ${d.v}. Done on my camera`)}"><span><span class="set-name">${esc(name)}${where ? `<small>${esc(where)}</small>` : ''}</span>
+        <b>${esc(d.v)}</b>${d.note ? ` <span class="set-note">${esc(d.note)}</span>` : ''}<span class="set-why">${esc(d.why)}</span></span></label><button class="chip small" data-show="${kind}:${esc(id)}" aria-label="Show ${esc(name)}">Show</button></li>`;
+    };
+    // The menu rows in the camera's own order: down the icons, then down each tab.
+    const menu = s.menu.map(m => ({ m, e: ITEMS[m.id] })).filter(r => r.e)
+      .sort((a, b) => PHOTO_TABS.indexOf(a.e.tab.id) - PHOTO_TABS.indexOf(b.e.tab.id) || a.e.tab.items.indexOf(a.e.item) - b.e.tab.items.indexOf(b.e.item));
+    const other = i => CREATIVE[(at + i + CREATIVE.length) % CREATIVE.length];
+    host.innerHTML = `<p><a class="chip small" href="#creative">◀ All creative shots</a></p>
+      <h2>${esc(s.name)}</h2><p class="lead">${esc(s.summary)}</p>
+      <div id="demo-host"></div>
+      <div class="twocol"><section><h3>What you need</h3><ul>${s.need.map(n => `<li>${esc(n)}</li>`).join('')}</ul></section>
+      <section><h3>On your Pixel</h3><p>${esc(s.pixel)}</p></section></div>
+      <h3>Set the camera <span class="note">advice, a starting point</span></h3>
+      <p>1. Choose ${p ? `<button class="linkish" id="cbase">${esc(p.bank)}, ${esc(p.name)}</button>` : 'your usual preset'} on the camera: press Q and use the first tile, or use <button class="linkish" data-show="menu:select-custom-setting">SELECT CUSTOM SETTING</button>. ${s.menu.length ? 'Then change only what is listed here.' : ''} <button class="linkish" id="cclear">Clear my ticks</button></p>
+      <div class="twocol"><section><h4>2. Turn the dials</h4><ul class="sets">${s.dials.map(d => row('control', d.control, (CONTROLS[d.control] || { name: d.control }).name, '', d)).join('')}</ul></section>
+      <section><h4>3. Change the menus</h4>${menu.length ? `<ul class="sets">${menu.map(({ m, e }) => row('menu', m.id, e.item.name, `${menuKey(ICON_OF[e.tab.id])} › ${e.tab.name}`, m)).join('')}</ul>` : `<p>${esc(s.menuNote)}</p>`}
+        <h3>Take it</h3><ol class="take">${s.steps.map(q => `<li>${esc(q.text)}${q.from === 'fujifilm' ? ' <span class="from fuji">Fujifilm says</span>' : ''}</li>`).join('')}</ol></section></div>
+      <div class="twocol"><section><h3>Tips</h3><ul>${s.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>
+      <section><h3>What gets saved</h3><p>${esc(s.saved)}</p><h3>Afterwards</h3><p>${esc(s.after)}</p></section></div>
+      <p class="note">Sources: ${s.sources.map(q => `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.label)} ↗</a>`).join(' · ')}</p>
+      <p class="jump"><a class="chip small" href="#creative/${esc(other(-1).id)}">◀ ${esc(other(-1).name)}</a> <a class="chip small" href="#creative/${esc(other(1).id)}">${esc(other(1).name)} ▶</a></p>`;
+    try { window.CreativeDemos.mount(s.demo, $('#demo-host'), showFromLink); }
+    catch (e) { console.error(e); $('#demo-host').innerHTML = '<p class="note">The demo could not start here. Everything below still works.</p>'; }
+    if ($('#cbase')) $('#cbase').addEventListener('click', () => openPreset(p.id));
+    const boxes = [...host.querySelectorAll('[data-tick]')];
+    boxes.forEach(c => c.addEventListener('change', () => { progress[c.dataset.tick] = c.checked; save(); }));
+    $('#cclear').addEventListener('click', () => { boxes.forEach(c => { c.checked = false; delete progress[c.dataset.tick]; }); save(); });
+    host.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => showFromLink(b.dataset.show)));
   }
 
   // ---------- care ----------
@@ -934,7 +1012,7 @@
   function renderPhotos() { if (window.PhotoStats) window.PhotoStats.mount($('#photos-host')); else $('#photos-host').innerHTML = '<h2>My photos</h2><p>The photo reader did not load.</p>'; }
 
   // ---------- routing ----------
-  const VIEWS = ['camera', 'lab', 'presets', 'lessons', 'kit', 'care', 'photos'];
+  const VIEWS = ['camera', 'lab', 'presets', 'creative', 'lessons', 'kit', 'care', 'photos'];
   const rendered = {};
   function route() {
     const [h, arg] = location.hash.slice(1).split('/');
@@ -947,6 +1025,7 @@
     if (cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
     if (v === 'camera' && model) setTimeout(() => model.resize(), 0);
     if (v === 'presets' && !rendered.presets) { renderPresets(); rendered.presets = true; }
+    if (v === 'creative') renderCreative(arg);   // #creative/double opens that shot
     if (v === 'lessons') renderLessons();
     if (v === 'kit' && !rendered.kit) { renderKit(); rendered.kit = true; }
     if (v === 'care') renderCare(arg);   // #care/sensor jumps to that section

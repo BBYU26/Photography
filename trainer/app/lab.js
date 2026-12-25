@@ -56,9 +56,11 @@
   Lab.W = W; Lab.H = H;
 
   // settings: { scene, focal, n, t, iso, error, focus (a target id of the scene), support: 'hand'|'stab'|'tripod', filter }
+  // st.pan: { v, Z, aim } turns the camera to follow something crossing the frame at v m/s, Z metres away, and
+  // aims it at `aim` instead of the scene's own aim (the Creative tab's panning demo).
   // opts.fast: draw at half size (while dragging a slider).
   Lab.prototype.render = function (st, opts) {
-    const sc = Lab.scene(st.scene);
+    const pan = st.pan, sc = pan ? Object.assign({}, Lab.scene(st.scene), { aim: pan.aim }) : Lab.scene(st.scene);
     let R = this.full;
     if (opts && opts.fast) R = this.fastRig || (this.fastRig = new Rig(0.5));
     const q = R.q, x = R.x;
@@ -85,7 +87,7 @@
 
     // Layers, far to near, each blurred by its own defocus. A layer is redrawn only when the scene or
     // zoom changes, unless it depends on other settings (lights: its discs grow with the blur).
-    const key = `${sc.id}|${st.focal}`;
+    const key = `${sc.id}|${st.focal}${pan ? `|${pan.aim.x},${pan.aim.y}` : ''}`;
     // Keep canvases only for this scene's layers: visiting every scene would otherwise hold ~50 of them.
     if (R.sceneId !== sc.id) {
       Object.keys(R.layers).forEach(id => { if (!sc.layers.some(L => L.id === id)) { delete R.layers[id]; delete R.keys[id]; } });
@@ -108,9 +110,13 @@
       let src = c;
       // Full-size px moved while the shutter is open. Back-and-forth motion (a swaying flower, a waving
       // hand, water pouring over the same ledge) covers at most `max` metres however long it stays open.
-      const m = L.motion ? Math.min(L.motion.v * st.t, L.motion.max || Infinity) / L.Z * scale : 0;
+      const own = L.motion ? Math.min(L.motion.v * st.t, L.motion.max || Infinity) / L.Z * scale : 0;
+      // Turning the camera moves everything across the frame at one rate, whatever its distance: what keeps up
+      // with the turn stays sharp and the rest streaks.
+      const m = pan ? Math.abs(own - pan.v * st.t / pan.Z * scale) : own;
       if (L.motion) out.motion[L.id] = m;
-      if (m > 0.6) src = this._smear(R, src, m * q, L.motion.angle || 0);
+      if (pan && m > 0.6) src = this._panned(R, src, Math.min(m, W * 0.6) * q);
+      else if (m > 0.6) src = this._smear(R, src, m * q, L.motion.angle || 0);
       x.setTransform(1, 0, 0, 1, 0, 0);
       const sigma = b / 2.4 * q;
       if (!L.lights && sigma > 0.35 && this.filterOk) {
@@ -173,6 +179,15 @@
       from = to;
       if (s <= 1) return from;
     }
+  };
+
+  // A layer smeared sideways by the camera turning. Its edges are stretched outwards first (as for shake), so a
+  // background that fills the frame stays solid to the border.
+  Lab.prototype._panned = function (R, src, len) {
+    const pad = Math.ceil(len / 2) + 2, sm = this._smear(R, this._padded(R, src, pad), len, 0, R.w + 2 * pad, R.h + 2 * pad);
+    const c = R.turn || (R.turn = mk(R.w, R.h)), g = c.getContext('2d');
+    g.globalCompositeOperation = 'copy'; g.drawImage(sm, pad, pad, R.w, R.h, 0, 0, R.w, R.h);
+    return c;
   };
 
   // A copy of a layer with its edge rows and columns stretched out into a margin, so blurring it

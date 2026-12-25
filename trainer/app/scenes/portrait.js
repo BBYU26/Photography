@@ -330,6 +330,9 @@
     g.lineCap = 'butt';
   }
 
+  // The Light streaks scene (nightcity.js) and the Creative tab's pictures use the same person.
+  Lab.person = subject;
+
   // A leafy branch at 1 m in the top-left corner, with the sun coming through the leaves.
   function branch(g, v) {
     const { P, S } = v, Z = 1.0;
